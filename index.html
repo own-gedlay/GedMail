@@ -472,6 +472,104 @@
 
     .footer-credit { text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 32px; font-weight: 500; }
     .footer-credit strong { color: var(--text); font-weight: 800; }
+
+    /* ===== FITUR BARU ===== */
+    .message-item { position: relative; }
+    .history-actions { flex-wrap: wrap; justify-content: flex-end; }
+    .dd-opt small { color: var(--text-muted); font-weight: 700; margin-left: 6px; font-size: 0.75em; }
+
+    .chip-btn { font-family: inherit; font-size: 0.78rem; font-weight: 800; padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text); cursor: pointer; transition: all 0.2s; }
+    .chip-btn:hover:not(:disabled) { border-color: var(--primary); }
+    .chip-btn:active:not(:disabled) { transform: scale(0.96); }
+    .chip-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .chip-btn.on { border-color: var(--primary); color: var(--primary); background: rgba(183, 156, 232, 0.12); }
+    .chip-btn.danger { color: #d9534f; border-color: #ffcdd2; }
+    .btn-danger { background: #d9534f; color: #fff; }
+
+    /* Banner gangguan (15) */
+    .ann-banner { display: none; align-items: flex-start; gap: 10px; padding: 12px 14px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface); box-shadow: var(--shadow-clay); font-size: 0.88rem; font-weight: 700; line-height: 1.5; }
+    .ann-banner.show { display: flex; }
+    .ann-banner span { flex: 1; word-break: break-word; }
+    .ann-banner button { background: none; border: none; color: inherit; font-size: 1.3rem; cursor: pointer; line-height: 1; padding: 0 4px; }
+    .ann-banner.info { border-color: #93c5fd; background: #eff6ff; color: #1e40af; }
+    .ann-banner.warn { border-color: #fcd34d; background: #fffbeb; color: #92400e; }
+    .ann-banner.error { border-color: #fca5a5; background: #fef2f2; color: #991b1b; }
+    body[data-theme="dark"] .ann-banner.info { border-color: #1e3a8a; background: #172554; color: #bfdbfe; }
+    body[data-theme="dark"] .ann-banner.warn { border-color: #78350f; background: #2a1d05; color: #fde68a; }
+    body[data-theme="dark"] .ann-banner.error { border-color: #7f1d1d; background: #2a0f0f; color: #fecaca; }
+
+    /* Status penyedia (14) */
+    .health-box { margin-top: 16px; padding: 12px 14px; border: 1px dashed var(--border); border-radius: var(--radius-md); background: var(--surface-2); }
+    .health-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.74rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; }
+    .health-head .chip-btn { padding: 5px 10px; font-size: 0.72rem; text-transform: none; letter-spacing: 0; }
+    .health-list { display: flex; flex-wrap: wrap; gap: 6px; }
+    .hc-chip { display: inline-flex; align-items: center; gap: 6px; font-size: 0.74rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--text); }
+    .hc-chip small { color: var(--text-muted); font-weight: 700; }
+    .hc-chip.best { border-color: var(--primary); }
+    .hc-dot { width: 8px; height: 8px; border-radius: 50%; background: #94a3b8; display: inline-block; }
+    .hc-dot.ok { background: #22c55e; }
+    .hc-dot.bad { background: #ef4444; }
+    .hc-dot.wait { background: #f59e0b; animation: hcPulse 1s infinite; }
+    @keyframes hcPulse { 50% { opacity: 0.3; } }
+
+    /* Label, pin, laporan di dashboard (5, 6, 16) */
+    .addr-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 12px 0 4px; }
+    .addr-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.78rem; font-weight: 800; color: var(--primary-dark); background: rgba(183, 156, 232, 0.15); padding: 5px 10px; border-radius: 999px; word-break: break-word; }
+
+    /* Cari, filter, pilih pesan (3, 4) */
+    .msg-tools { display: flex; gap: 8px; align-items: center; margin: 12px 0 8px; flex-wrap: wrap; }
+    .msg-search { flex: 1; min-width: 150px; display: flex; align-items: center; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); box-shadow: var(--shadow-inset); }
+    .msg-search:focus-within { border-color: var(--primary); }
+    .msg-search input { flex: 1; border: none; background: transparent; padding: 10px 12px; font-family: inherit; font-weight: 600; font-size: 0.9rem; color: var(--text); outline: none; min-width: 0; }
+    .sel-bar { display: none; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0 0 10px; padding: 10px 12px; border: 1px dashed var(--primary); border-radius: var(--radius-sm); background: rgba(183, 156, 232, 0.08); font-size: 0.8rem; font-weight: 800; }
+    .sel-bar #selCount { flex: 1; min-width: 80px; color: var(--text-muted); }
+    .message-item.unread .msg-subject { font-weight: 800; }
+    .message-item:not(.unread) .msg-subject { font-weight: 600; }
+    .message-item.unread::before { content: ''; position: absolute; left: 7px; top: 50%; width: 8px; height: 8px; margin-top: -4px; border-radius: 50%; background: var(--primary); }
+    .message-list.sel-mode .message-item { padding-left: 52px; }
+    .msg-check { position: absolute; left: 18px; top: 50%; width: 20px; height: 20px; margin-top: -10px; accent-color: #9a7ad4; pointer-events: none; }
+
+    /* Link verifikasi (1) */
+    .vlink-banner { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; background: linear-gradient(135deg, #e0f2fe, #ede9fe); border: 1px solid #c4b5fd; border-radius: var(--radius-md); padding: 14px 16px; margin-bottom: 12px; color: #312e81; }
+    body[data-theme="dark"] .vlink-banner { background: linear-gradient(135deg, #172554, #2e1065); border-color: #4c1d95; color: #ddd6fe; }
+    .vlink-banner .vl-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; opacity: 0.8; }
+    .vlink-banner .vl-host { font-weight: 800; word-break: break-all; }
+
+    /* Pemeriksa link (12) */
+    .lc-label { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.8px; color: var(--text-muted); }
+    .lc-host { font-size: 1.4rem; font-weight: 800; word-break: break-all; margin: 4px 0 10px; }
+    .lc-full { display: block; font-size: 0.78rem; background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; word-break: break-all; color: var(--text-muted); margin-bottom: 14px; }
+    .lc-list { list-style: none; display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+    .lc-list li { font-size: 0.88rem; font-weight: 700; padding: 10px 12px; border-radius: 10px; background: var(--surface-2); border: 1px solid var(--border); line-height: 1.5; }
+    .lc-list li.ok { border-color: #86efac; color: #166534; background: #f0fdf4; }
+    .lc-list li.warn { border-color: #fcd34d; color: #92400e; background: #fffbeb; }
+    .lc-list li.bad { border-color: #fca5a5; color: #991b1b; background: #fef2f2; }
+    body[data-theme="dark"] .lc-list li.ok { background: #052e16; color: #bbf7d0; border-color: #14532d; }
+    body[data-theme="dark"] .lc-list li.warn { background: #2a1d05; color: #fde68a; border-color: #78350f; }
+    body[data-theme="dark"] .lc-list li.bad { background: #2a0f0f; color: #fecaca; border-color: #7f1d1d; }
+
+    /* QR transfer (20) */
+    .qr-tabs { display: flex; gap: 8px; }
+    .qr-warn { font-size: 0.82rem; font-weight: 700; line-height: 1.5; padding: 12px 14px; border-radius: 12px; border: 1px solid #fca5a5; background: #fef2f2; color: #991b1b; text-align: left; }
+    body[data-theme="dark"] .qr-warn { background: #2a0f0f; color: #fecaca; border-color: #7f1d1d; }
+    #qrCanvas img { max-width: 100%; height: auto; image-rendering: pixelated; display: block; }
+
+    /* Cadangan (19) */
+    .hist-tools { display: flex; gap: 10px; margin: -4px 0 16px; flex-wrap: wrap; }
+
+    /* Statistik pribadi (24) */
+    .my-stats { padding: 22px 20px; }
+    .ms-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .ms-head h3 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; font-weight: 400; }
+    .ms-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ms-grid > div { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px 14px; box-shadow: var(--shadow-inset); }
+    .ms-grid b { display: block; font-size: 1.35rem; font-weight: 800; line-height: 1.2; color: var(--text); }
+    .ms-grid span { font-size: 0.68rem; font-weight: 800; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; }
+    .ms-note { font-size: 0.74rem; color: var(--text-muted); font-weight: 600; margin-top: 12px; line-height: 1.5; }
+
+    /* Textarea laporan */
+    .rep-note { width: 100%; font-family: inherit; font-size: 0.9rem; font-weight: 600; color: var(--text); background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm); padding: 12px; outline: none; resize: vertical; box-shadow: var(--shadow-inset); margin-bottom: 14px; }
+    .rep-note:focus { border-color: var(--primary); }
   </style>
   <!-- QR Code Library -->
   <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
@@ -483,6 +581,7 @@
   <div id="parallaxBg"></div>
 
   <div class="app-container">
+    <div id="annBanner" class="ann-banner" role="status"><span id="annText"></span><button type="button" id="annClose" aria-label="Tutup">&times;</button></div>
     
     <!-- ===== VIEW 1: MAIN (Landing + Dashboard) ===== -->
     <div id="view-main" class="page-view active">
@@ -570,6 +669,23 @@
           <p id="mainQuotaText" class="main-quota-line">
             Sisa kuota: <strong>25</strong>/25 email per hari (reset 00.00)
           </p>
+
+          <div id="healthBox" class="health-box"></div>
+        </div>
+
+        <!-- STATISTIK PRIBADI -->
+        <div class="card my-stats" id="myStatsCard" style="margin-top: 16px;">
+          <div class="ms-head">
+            <h3 data-i18n="myStatsTitle">Statistikmu</h3>
+            <button type="button" id="btnShareStats" class="chip-btn" data-i18n="shareStats">Bagikan</button>
+          </div>
+          <div class="ms-grid">
+            <div><b id="msvEmails">0</b><span data-i18n="msEmails">Email dibuat</span></div>
+            <div><b id="msvOtps">0</b><span data-i18n="msOtps">OTP terdeteksi</span></div>
+            <div><b id="msvTrackers">0</b><span data-i18n="msTrackers">Pelacak diblokir</span></div>
+            <div><b id="msvSaved">0</b><span data-i18n="msSaved">Waktu dihemat</span></div>
+          </div>
+          <p class="ms-note" data-i18n="msNote">Perkiraan kasar.</p>
         </div>
 
         <!-- Info Section (Scrollable Text) -->
@@ -715,6 +831,13 @@
         </div>
         <div class="expiry-bar" id="expiryBar" aria-hidden="true"><i id="expiryFill"></i></div>
 
+        <div class="addr-row">
+          <span id="addrLabelChip" class="addr-label" style="display:none"></span>
+          <button type="button" id="btnPinAddr" class="chip-btn">📍 Sematkan</button>
+          <button type="button" id="btnLabelAddr" class="chip-btn">🏷️ Beri label</button>
+          <button type="button" id="btnReportDash" class="chip-btn" data-i18n="btnReport">🚩 Laporkan masalah</button>
+        </div>
+
         <div class="dash-actions">
           <button id="btnRandomAddr" class="btn btn-outline">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
@@ -742,6 +865,17 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
           </button>
         </div>
+        <div class="msg-tools" id="msgTools" style="display:none">
+          <label class="msg-search"><input type="search" id="msgSearch" data-i18n="searchPh" placeholder="Cari pengirim atau subjek…" autocomplete="off"></label>
+          <button type="button" id="btnFilterUnread" class="chip-btn" data-i18n="fUnread">Belum dibaca</button>
+          <button type="button" id="btnSelectMode" class="chip-btn" data-i18n="btnSelect">Pilih</button>
+        </div>
+        <div class="sel-bar" id="selBar">
+          <span id="selCount">0</span>
+          <button type="button" id="btnSelAll" class="chip-btn" data-i18n="btnSelAll">Pilih semua</button>
+          <button type="button" id="btnMarkSel" class="chip-btn" data-i18n="btnMarkRead">Tandai dibaca</button>
+          <button type="button" id="btnDelSel" class="chip-btn danger" data-i18n="btnDeleteSel">Hapus</button>
+        </div>
         <div id="inboxContainer"></div>
       </section>
     </div>
@@ -757,6 +891,11 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
           <span data-i18n="btnDeleteAll">Hapus Semua</span>
         </button>
+      </div>
+      <div class="hist-tools">
+        <button type="button" id="btnBackup" class="chip-btn" data-i18n="btnBackup">⬇️ Cadangkan</button>
+        <button type="button" id="btnRestore" class="chip-btn" data-i18n="btnRestore">⬆️ Pulihkan</button>
+        <input type="file" id="fileRestore" accept="application/json,.json" style="display:none">
       </div>
       <ul id="historyList" class="history-list"></ul>
     </div>
@@ -828,14 +967,20 @@
       <div class="modal-header">
         <div>
           <h3>QR Code</h3>
-          <div class="modal-meta">Scan untuk menyalin alamat</div>
+          <div class="modal-meta" id="qrMeta">Scan untuk menyalin alamat</div>
         </div>
         <button id="btnCloseQR" class="btn-icon" style="flex-shrink:0;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
-      <div class="modal-body" style="display: flex; justify-content: center; align-items: center; padding: 40px;">
-        <div id="qrCanvas" style="padding: 16px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);"></div>
+      <div class="modal-body" style="display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 14px; padding: 24px;">
+        <div class="qr-tabs">
+          <button type="button" id="tabQrAddr" class="chip-btn on" data-i18n="qrTabAddr">Alamat</button>
+          <button type="button" id="tabQrTransfer" class="chip-btn" data-i18n="qrTabTransfer">Transfer inbox</button>
+        </div>
+        <div id="qrWarn" class="qr-warn" style="display:none"></div>
+        <div id="qrCanvas" style="padding: 16px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); max-width: 100%;"></div>
+        <button type="button" id="btnQrReveal" class="btn btn-primary" style="display:none; padding: 12px 20px; font-size: 0.9rem;" data-i18n="qrReveal">Saya mengerti, tampilkan QR</button>
       </div>
     </div>
   </div>
@@ -876,6 +1021,61 @@
       </div>
       <div id="policyBody" class="modal-body">
         <!-- Konten diisi via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LABEL MODAL ===== -->
+  <div id="labelOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 data-i18n="labelTitle">Label alamat</h3>
+          <div class="modal-meta" data-i18n="labelDesc">Catatan singkat</div>
+        </div>
+        <button id="btnCloseLabel" class="btn-icon" style="flex-shrink:0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="input-modal-body">
+        <input type="text" id="labelInput" maxlength="40" data-i18n="labelPh" placeholder="Contoh: dipakai untuk Shopee" autocomplete="off">
+        <div class="input-modal-actions">
+          <button id="btnCancelLabel" class="btn btn-ghost" style="font-weight:800;" data-i18n="btnCancel">Batal</button>
+          <button id="btnSaveLabel" class="btn btn-primary" style="padding: 12px 24px;" data-i18n="btnSave">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== LINK CHECK MODAL ===== -->
+  <div id="linkOverlay" class="modal-overlay">
+    <div class="modal-content" style="max-width: 480px;">
+      <div class="modal-header">
+        <div>
+          <h3 data-i18n="linkTitle">Periksa link</h3>
+          <div class="modal-meta" data-i18n="linkDesc">Cek tujuan sebenarnya sebelum dibuka</div>
+        </div>
+        <button id="btnCloseLink" class="btn-icon" style="flex-shrink:0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div id="linkBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== REPORT MODAL ===== -->
+  <div id="reportOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 data-i18n="reportTitle">Laporkan masalah</h3>
+          <div class="modal-meta" data-i18n="reportDesc">Data teknis dikirim ke pengembang.</div>
+        </div>
+        <button id="btnCloseReport" class="btn-icon" style="flex-shrink:0;"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg></button>
+      </div>
+      <div class="modal-body">
+        <pre id="reportPreview"></pre>
+        <textarea id="reportNote" class="rep-note" rows="3" maxlength="500" data-i18n="reportNotePh" placeholder="Catatan tambahan (opsional)"></textarea>
+        <div class="input-modal-actions">
+          <button id="btnCancelReport" class="btn btn-ghost" style="font-weight:800;" data-i18n="btnCancel">Batal</button>
+          <button id="btnSendReport" class="btn btn-primary" style="padding: 12px 24px;" data-i18n="btnSendReport">Kirim laporan</button>
+        </div>
       </div>
     </div>
   </div>
@@ -966,6 +1166,33 @@
       }
     };
 
+    Object.assign(i18n.id, {
+      fUnread: "Belum dibaca", searchPh: "Cari pengirim atau subjek…", btnSelect: "Pilih", btnSelAll: "Pilih semua", btnMarkRead: "Tandai dibaca", btnDeleteSel: "Hapus",
+      btnReport: "🚩 Laporkan masalah",
+      myStatsTitle: "Statistikmu", shareStats: "Bagikan", msEmails: "Email dibuat", msOtps: "OTP terdeteksi", msTrackers: "Pelacak diblokir", msSaved: "Waktu dihemat",
+      msNote: "Perkiraan kasar: 1 menit per email dibuat dan 15 detik per OTP terdeteksi. Angka ini hanya tersimpan di perangkat ini.",
+      toastStatsCopied: "Teks statistik disalin!",
+      btnBackup: "⬇️ Cadangkan", btnRestore: "⬆️ Pulihkan",
+      qrTabAddr: "Alamat", qrTabTransfer: "Transfer inbox", qrReveal: "Saya mengerti, tampilkan QR",
+      labelTitle: "Label alamat", labelDesc: "Catatan singkat, misalnya dipakai untuk apa", labelPh: "Contoh: dipakai untuk Shopee",
+      linkTitle: "Periksa link", linkDesc: "Cek tujuan sebenarnya sebelum dibuka",
+      reportTitle: "Laporkan masalah", reportDesc: "Dikirim ke pengembang lewat Sentry: hanya data teknis di bawah ini, tanpa isi pesan dan tanpa alamat lengkap.",
+      reportNotePh: "Catatan tambahan (opsional)", btnSendReport: "Kirim laporan"
+    });
+    Object.assign(i18n.en, {
+      fUnread: "Unread", searchPh: "Search sender or subject…", btnSelect: "Select", btnSelAll: "Select all", btnMarkRead: "Mark as read", btnDeleteSel: "Delete",
+      btnReport: "🚩 Report a problem",
+      myStatsTitle: "Your stats", shareStats: "Share", msEmails: "Emails created", msOtps: "OTPs detected", msTrackers: "Trackers blocked", msSaved: "Time saved",
+      msNote: "Rough estimate: 1 minute per email created and 15 seconds per OTP detected. These numbers are stored only on this device.",
+      toastStatsCopied: "Stats text copied!",
+      btnBackup: "⬇️ Back up", btnRestore: "⬆️ Restore",
+      qrTabAddr: "Address", qrTabTransfer: "Transfer inbox", qrReveal: "I understand, show the QR",
+      labelTitle: "Address label", labelDesc: "A short note, e.g. what it is used for", labelPh: "e.g. used for Shopee",
+      linkTitle: "Check link", linkDesc: "See the real destination before opening",
+      reportTitle: "Report a problem", reportDesc: "Sent to the developer via Sentry: only the technical data below, no message contents and no full address.",
+      reportNotePh: "Extra note (optional)", btnSendReport: "Send report"
+    });
+
     let currentLang = localStorage.getItem('gedmail-lang') || (navigator.language.startsWith('en') ? 'en' : 'id');
 
     function applyLanguage(lang) {
@@ -984,6 +1211,7 @@
       updateMainQuotaUI();
       updateBulkUIState();
       if (typeof renderPolicy === 'function') renderPolicy();
+      try { renderExtras(); } catch (e) {}
       try { buildDomainSelect(); } catch (e) {}
       // Hanya segarkan teks di tampilan yang sedang terbuka, JANGAN pindah halaman
       try {
@@ -1031,6 +1259,7 @@
     }
 
     function incrementEmailCount(amount = 1) {
+      try { bumpStat('emails', amount); } catch (e) {}
       statsRef.child('emails').transaction((c) => (c || 0) + amount).catch(console.error);
     }
 
@@ -1342,7 +1571,7 @@
       [...sel.options].forEach(o => {
         const li = document.createElement('li');
         li.className = 'dd-opt' + (o.value === sel.value ? ' sel' : ''); li.setAttribute('role', 'option');
-        li.innerHTML = `<span>${escapeHtml(o.textContent)}</span><i class="dot"></i>`;
+        li.innerHTML = `<span>${escapeHtml(o.textContent)}${healthBadge(o.value)}</span><i class="dot"></i>`;
         li.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); closeDomainMenu(); });
         menu.appendChild(li);
       });
@@ -1456,7 +1685,7 @@
     // UI / MODAL / NAVIGATION HELPERS
     // ============================================================
     function openModal(id) { document.getElementById(id).classList.add('active'); document.body.classList.add('modal-open'); }
-    function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.classList.remove('modal-open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); if (!document.querySelector('.modal-overlay.active')) document.body.classList.remove('modal-open'); }
     function closeAllModals() { document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('active')); document.body.classList.remove('modal-open'); }
 
     function showToast(msg, type) {
@@ -1654,17 +1883,6 @@
     // ============================================================
     // QR CODE
     // ============================================================
-    btnQR.addEventListener('click', () => {
-      if (!state.address) return;
-      qrCanvas.innerHTML = ''; 
-      try {
-        const qr = qrcode(0, 'M');
-        qr.addData(state.address);
-        qr.make();
-        qrCanvas.innerHTML = qr.createImgTag(8, 4);
-        openModal('qrOverlay');
-      } catch (err) { showToast('Failed to generate QR Code.'); }
-    });
     btnCloseQR.addEventListener('click', () => closeModal('qrOverlay'));
     qrOverlay.addEventListener('click', (e) => { if (e.target === qrOverlay) closeModal('qrOverlay'); });
 
@@ -1695,7 +1913,7 @@
       landing.style.display = 'flex'; dashboard.classList.remove('active');
       stopPolling(); state.messages = [];
       domainSuffix.textContent = '@auto'; buildDomainSelect();
-      usernameInput.value = 'ged-' + randomString(6); usernameTouched = false;
+      usernameInput.value = friendlyName(); usernameTouched = false;
       updateMainQuotaUI(); updateNavVisibility(); updateThemeTogglePosition();
     }
 
@@ -1710,7 +1928,7 @@
       tickExpiry();
       setLastAddress(state.address);
       state.messages = state.messageCache[state.address] ? [...state.messageCache[state.address]] : [];
-      renderMessages();
+      resetMsgUi(); updateAddrMeta(); renderMessages();
       startPolling(); fetchMessages();
       requestNotificationPermission(); 
       updateNavVisibility(); updateThemeTogglePosition();
@@ -1727,11 +1945,32 @@
       try { state.history = JSON.parse(localStorage.getItem('gedmail-history') || '[]'); } catch { state.history = []; }
     }
 
+    function getHist(address) { return state.history.find(h => h.address === address) || null; }
+    function persistHistory() { try { localStorage.setItem('gedmail-history', JSON.stringify(state.history)); } catch (e) {} }
+
+    // Batas 50 riwayat; yang disematkan tidak ikut terbuang
+    function trimHistory() {
+      while (state.history.length > 50) {
+        let i = state.history.length - 1;
+        while (i >= 0 && state.history[i].pinned) i--;
+        if (i < 0) break;
+        state.history.splice(i, 1);
+      }
+    }
+
+    function upsertHistory(entry) {
+      const old = getHist(entry.address);
+      state.history = state.history.filter(h => h.address !== entry.address);
+      if (old) {
+        if (old.label && !entry.label) entry.label = old.label;
+        if (old.pinned && !entry.pinned) entry.pinned = true;
+      }
+      state.history.unshift(entry);
+      trimHistory(); persistHistory();
+    }
+
     function saveToHistory(provider, address, token, accountId) {
-      state.history = state.history.filter(h => h.address !== address);
-      if (state.history.length >= 50) state.history.pop();
-      state.history.unshift({ providerName: provider.name, address, token, accountId, expiresAt: Date.now() + provider.ttl });
-      localStorage.setItem('gedmail-history', JSON.stringify(state.history));
+      upsertHistory({ providerName: provider.name, address, token, accountId, expiresAt: Date.now() + provider.ttl });
     }
 
     function renderHistory() {
@@ -1740,18 +1979,21 @@
         historyList.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding:40px 20px; font-weight:600;">${i18n[currentLang].emptyHistory}</li>`;
         return;
       }
-      state.history.forEach((item, index) => {
+      const order = state.history.map((item, index) => ({ item, index })).sort((a, b) => (b.item.pinned ? 1 : 0) - (a.item.pinned ? 1 : 0));
+      order.forEach(({ item, index }) => {
         const isExpired = Date.now() > item.expiresAt;
         const li = document.createElement('li');
         li.className = 'history-item';
         li.innerHTML = `
           <div class="history-info">
-            <span class="history-email">${escapeHtml(item.address)}</span>
-            <span class="history-provider">${item.providerName}</span>
+            <span class="history-email">${item.pinned ? '📌 ' : ''}${escapeHtml(item.address)}</span>
+            ${item.label ? `<span class="addr-label" style="align-self:flex-start;">🏷️ ${escapeHtml(item.label)}</span>` : ''}
+            <span class="history-provider">${escapeHtml(item.providerName)}</span>
             <span class="history-expiry" data-expires="${item.expiresAt}"></span>
           </div>
           <div class="history-actions">
             <span class="history-status ${isExpired ? 'status-expired' : 'status-active'}">${isExpired ? i18n[currentLang].expired : i18n[currentLang].active}</span>
+            <button class="btn btn-outline" style="padding:8px 12px; font-size:0.8rem; border-radius:10px;" title="${tr('Sematkan', 'Pin')}" onclick="togglePinHistory(${index})">${item.pinned ? '📌' : '📍'}</button>
             ${!isExpired ? `<button class="btn btn-primary" style="padding:8px 16px; font-size:0.8rem; border-radius:10px;" onclick="openFromHistory(${index})">${i18n[currentLang].open}</button>` : ''}
             <button class="btn btn-outline" style="padding:8px 12px; font-size:0.8rem; border-radius:10px; color:#d9534f; border-color:#ffcdd2;" onclick="removeFromHistory(${index})">${i18n[currentLang].delete}</button>
           </div>
@@ -1868,17 +2110,18 @@
       let successCount = 0; const bulkErrs = new Set(); const dead = new Set();
       const remaining = BULK_QUOTA - state.bulkCount;
       const toCreate = Math.min(BULK_QUOTA, remaining);
+      const bulkOrder = orderedProviders(providers);
 
       for (let i = 0; i < toCreate; i++) {
-        const username = `ged-${randomString(6)}`;
-        for (const provider of providers) {
+        const username = friendlyName();
+        for (const provider of bulkOrder) {
           if (dead.has(provider.name)) continue;
           try {
             const account = await provider.create(username);
             saveToHistory(provider, account.address, account.token, account.accountId);
             state.bulkEmails.unshift({ address: account.address, token: account.token, accountId: account.accountId || null, providerName: provider.name });
             successCount++; break;
-          } catch (err) { dead.add(provider.name); bulkErrs.add(`${provider.name}: ${err.message}`); console.warn(`Bulk create failed: ${provider.name}`, err.message); }
+          } catch (err) { dead.add(provider.name); noteError(provider.name, err.message, 'bulk'); bulkErrs.add(`${provider.name}: ${err.message}`); console.warn(`Bulk create failed: ${provider.name}`, err.message); }
         }
         await sleep(700);
       }
@@ -1924,19 +2167,22 @@
     // ============================================================
     async function fetchMessages() {
       if (!state.token || !state.activeProvider) return;
+      const addr = state.address;
       if (state.messages.length === 0) {
         let html = '<ul class="message-list">';
         for (let i = 0; i < 3; i++) html += `<li class="skeleton skeleton-item"></li>`;
         html += '</ul>'; inboxContainer.innerHTML = html;
       }
-      
+
       try {
-        const newMessages = await state.activeProvider.getMessages(state.token);
+        const fetched = await state.activeProvider.getMessages(state.token);
+        if (addr !== state.address) return;
+        const newMessages = fetched.filter(m => !delSet.has(addr + '|' + m.id));
         updateProviderStatus(true);
-        
+
         const existingIds = new Set(state.messages.map(m => m.id));
         const filteredNew = newMessages.filter(m => !existingIds.has(m.id));
-        
+
         if (filteredNew.length > 0) {
           const notifTarget = filteredNew[0];
           if (!state.notifiedIds.has(notifTarget.id)) {
@@ -1944,13 +2190,16 @@
             sendNotification("Pesan Baru Masuk!", `Dari: ${notifTarget.from}\nSubjek: ${notifTarget.subject}`);
             state.notifiedIds.add(notifTarget.id);
           }
+          filteredNew.forEach(m => { if (extractOtp((m.subject || '') + ' ' + (m.intro || ''))) markSeenStat('o', addr, m.id); });
         }
         state.messages = [...filteredNew, ...state.messages].sort((a, b) => b.createdAt - a.createdAt);
         state.messageCache[state.address] = [...state.messages];
         renderMessages();
       } catch (err) {
+        if (addr !== state.address) return;
         updateProviderStatus(false, err.message);
         notifyProviderError(err);
+        noteError(state.activeProvider ? state.activeProvider.name : '?', err.message, 'inbox');
         console.error('Fetch error:', err);
         if (state.messages.length === 0) {
           inboxContainer.innerHTML = `
@@ -1965,6 +2214,7 @@
     }
 
     function renderMessages() {
+      renderMsgTools();
       if (state.messages.length === 0) {
         inboxContainer.innerHTML = `
           <div class="inbox-empty">
@@ -1975,10 +2225,16 @@
         `;
         return;
       }
-      const ul = document.createElement('ul'); ul.className = 'message-list';
-      state.messages.forEach(msg => {
-        const li = document.createElement('li'); li.className = 'message-item';
-        li.innerHTML = `
+      const list = visibleMessages();
+      if (list.length === 0) {
+        inboxContainer.innerHTML = `<div class="inbox-empty"><p><strong>${tr('Tidak ada pesan yang cocok', 'No matching messages')}</strong></p></div>`;
+        return;
+      }
+      const ul = document.createElement('ul'); ul.className = 'message-list' + (ui.select ? ' sel-mode' : '');
+      list.forEach(msg => {
+        const li = document.createElement('li');
+        li.className = 'message-item' + (readSet.has(mkey(msg.id)) ? '' : ' unread');
+        li.innerHTML = (ui.select ? `<input type="checkbox" class="msg-check" tabindex="-1" aria-hidden="true"${ui.picked.has(msg.id) ? ' checked' : ''}>` : '') + `
           <div class="msg-from"><span>${escapeHtml(msg.from)}</span><span>${formatTime(msg.createdAt)}</span></div>
           <div class="msg-subject">${escapeHtml(msg.subject)}</div>
           <div class="msg-intro">${escapeHtml(msg.intro)}</div>
@@ -1995,14 +2251,20 @@
           if (msg.hasAtt) { const a = document.createElement('span'); a.className = 'msg-att'; a.textContent = '📎 ' + i18n[currentLang].attachmentsLabel; flags.appendChild(a); }
           li.appendChild(flags);
         }
-        li.addEventListener('click', () => openMessage(msg.id));
+        li.addEventListener('click', () => {
+          if (ui.select) {
+            if (ui.picked.has(msg.id)) ui.picked.delete(msg.id); else ui.picked.add(msg.id);
+            const cb = li.querySelector('.msg-check'); if (cb) cb.checked = ui.picked.has(msg.id);
+            updateSelBar();
+          } else openMessage(msg.id);
+        });
         ul.appendChild(li);
       });
       inboxContainer.innerHTML = ''; inboxContainer.appendChild(ul);
     }
 
     // ============================================================
-    // OPEN MESSAGE (WITH TRACKING PIXEL BLOCKER)
+    // OPEN MESSAGE (PEMBLOKIR PELACAK, LINK VERIFIKASI, PEMERIKSA LINK)
     // ============================================================
     async function openMessage(id) {
       try {
@@ -2011,10 +2273,14 @@
         modalBody.innerHTML = '<div class="skeleton skeleton-body"></div>';
         openModal('modalOverlay');
 
+        const addr = state.address;
         const msg = await state.activeProvider.getMessageDetail(state.token, id);
         const T = i18n[currentLang];
         modalSubject.textContent = msg.subject || T.noSubject;
         modalMeta.textContent = `${T.fromLabel}: ${msg.from || '?'} · ${formatTime(msg.createdAt)}`;
+
+        readSet.add(addr + '|' + id); persistRead();
+        if (addr === state.address) renderMessages();
 
         modalBody.innerHTML = '';
 
@@ -2023,6 +2289,7 @@
 
         const bestOtp = extractOtp((msg.subject || '') + ' ' + rawText);
         if (bestOtp) {
+          markSeenStat('o', addr, id);
           const banner = document.createElement('div'); banner.className = 'otp-banner';
           banner.innerHTML = `<div><div class="otp-label">${T.otpDetected}</div><div class="otp-code">${escapeHtml(bestOtp)}</div></div>`;
           const btn = document.createElement('button'); btn.className = 'btn btn-primary'; btn.textContent = T.copyCodeBtn;
@@ -2032,8 +2299,35 @@
           modalBody.appendChild(banner);
         }
 
+        // (1) Tombol "Buka link verifikasi"
+        const vl = findVerifyLink(msg);
+        if (vl) {
+          const va = analyzeLink(vl.href, vl.text);
+          if (va) {
+            const vb = document.createElement('div'); vb.className = 'vlink-banner';
+            const left = document.createElement('div');
+            const l1 = document.createElement('div'); l1.className = 'vl-label'; l1.textContent = tr('Link verifikasi terdeteksi', 'Verification link detected');
+            const l2 = document.createElement('div'); l2.className = 'vl-host'; l2.textContent = va.host + (va.warns.length ? ' ⚠️' : '');
+            left.appendChild(l1); left.appendChild(l2);
+            const vbtn = document.createElement('button'); vbtn.className = 'btn btn-primary'; vbtn.textContent = tr('Buka link verifikasi', 'Open verification link');
+            vbtn.style.cssText = 'padding: 10px 20px; font-size: 0.9rem; border-radius: 10px;';
+            vbtn.addEventListener('click', () => openLinkSmart(vl.href, vl.text));
+            vb.appendChild(left); vb.appendChild(vbtn);
+            modalBody.appendChild(vb);
+          }
+        }
+
         if (msg.html && msg.html.length > 0) {
-          const note = document.createElement('div'); note.className = 'safe-note'; note.textContent = '🛡️ ' + T.safeNote;
+          // (13) Ringkasan pelacak dan gambar yang diblokir
+          const tk = analyzeTrackers(msg.html);
+          if (tk.trackers) markSeenStat('t', addr, id, tk.trackers);
+          const note = document.createElement('div'); note.className = 'safe-note';
+          const sum = document.createElement('div'); sum.style.fontWeight = '800'; sum.style.marginBottom = '4px';
+          sum.textContent = (tk.trackers || tk.images)
+            ? tr(`🛡️ ${tk.trackers} pelacak dan ${tk.images} gambar diblokir`, `🛡️ ${tk.trackers} trackers and ${tk.images} images blocked`)
+            : tr('🛡️ Tidak ada pelacak atau gambar eksternal terdeteksi', '🛡️ No trackers or external images detected');
+          const rest = document.createElement('div'); rest.textContent = T.safeNote;
+          note.appendChild(sum); note.appendChild(rest);
           modalBody.appendChild(note);
 
           const iframeWrapper = document.createElement('div');
@@ -2047,6 +2341,8 @@
           iframe.setAttribute('referrerpolicy', 'no-referrer');
           iframe.addEventListener('load', () => {
             try { const h = iframe.contentDocument.documentElement.scrollHeight; iframe.style.height = Math.min(Math.max(h + 8, 200), 2000) + 'px'; } catch (e) {}
+            // (12) Semua klik link di dalam email diperiksa dulu
+            try { bindLinkGuard(iframe.contentDocument); } catch (e) {}
           });
           iframe.srcdoc = cspFor(false) + clean;
 
@@ -2055,7 +2351,10 @@
           btnShowImages.textContent = T.showImages;
           btnShowImages.style.marginTop = '12px';
           btnShowImages.style.width = '100%';
-          btnShowImages.onclick = () => { iframe.srcdoc = cspFor(true) + clean; btnShowImages.remove(); };
+          btnShowImages.onclick = () => {
+            iframe.srcdoc = cspFor(true) + clean; btnShowImages.remove();
+            sum.textContent = tr('⚠️ Gambar dimuat. Pelacak di dalamnya (jika ada) ikut aktif.', '⚠️ Images loaded. Any trackers inside are now active.');
+          };
 
           iframeWrapper.appendChild(iframe);
           iframeWrapper.appendChild(btnShowImages);
@@ -2082,6 +2381,14 @@
           });
           modalBody.appendChild(box);
         }
+
+        // (4) Aksi per pesan: tandai belum dibaca / hapus
+        const act = document.createElement('div'); act.style.cssText = 'display:flex; gap:10px; margin-top:16px; flex-wrap:wrap;';
+        const bUnread = document.createElement('button'); bUnread.className = 'chip-btn'; bUnread.textContent = '✉️ ' + tr('Tandai belum dibaca', 'Mark as unread');
+        bUnread.addEventListener('click', () => { readSet.delete(addr + '|' + id); persistRead(); if (addr === state.address) renderMessages(); closeModalFunc(); });
+        const bDel = document.createElement('button'); bDel.className = 'chip-btn danger'; bDel.textContent = '🗑️ ' + tr('Hapus pesan', 'Delete message');
+        bDel.addEventListener('click', () => { deleteMessages([id]); closeModalFunc(); });
+        act.appendChild(bUnread); act.appendChild(bDel); modalBody.appendChild(act);
       } catch (err) {
         modalSubject.textContent = 'Error';
         modalBody.innerHTML = `<p style="color:var(--text-muted);">${escapeHtml(err.message)}</p>`;
@@ -2112,7 +2419,7 @@
       let success = false; let usedProviderName = null; let lastErr = ''; const errs = [];
 
       const chosenDomain = localStorage.getItem('gedmail-domain') || 'auto';
-      const tryList = chosenDomain === 'auto' ? providers : providers.filter(p => p.name === chosenDomain);
+      const tryList = chosenDomain === 'auto' ? orderedProviders(providers) : providers.filter(p => p.name === chosenDomain);
       for (let i = 0; i < tryList.length; i++) {
         const provider = tryList[i];
         btnCreate.innerHTML = `<span class="spinner"></span> Cek ${provider.name}...`;
@@ -2121,7 +2428,7 @@
           state.activeProvider = provider; state.token = account.token; state.address = account.address; state.accountId = account.accountId || null;
           saveToHistory(provider, account.address, account.token, account.accountId);
           state.messageCache[account.address] = []; success = true; usedProviderName = provider.name; break;
-        } catch (err) { lastErr = `${provider.name}: ${err.message}`; errs.push(lastErr); console.warn('Gagal', lastErr); }
+        } catch (err) { lastErr = `${provider.name}: ${err.message}`; errs.push(lastErr); noteError(provider.name, err.message, 'create'); console.warn('Gagal', lastErr); }
       }
 
       state.isCreating = false;
@@ -2141,7 +2448,7 @@
       }
     }
 
-    function handleRandom() { usernameInput.value = 'ged-' + randomString(6); usernameTouched = true; }
+    function handleRandom() { usernameInput.value = friendlyName(); usernameTouched = true; }
 
     // Tombol "Kotak masuk terbuka": pakai email lama jika masih aktif
     async function handleOpenInbox() {
@@ -2163,7 +2470,7 @@
       if (!state.address) return;
       try {
         if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
-        state.messages = []; usernameInput.value = `ged-${randomString(6)}`; await handleCreate();
+        state.messages = []; usernameInput.value = friendlyName(); await handleCreate();
       } catch (err) { showToast(err.message); }
     }
 
@@ -2196,6 +2503,647 @@
     }
 
     function handleCopy() { if (state.address) copyToClipboard(state.address, 'toastCopied'); }
+
+    // ============================================================
+    // FITUR BARU: label/pin, cari/filter/hapus pesan, link verifikasi,
+    // pemeriksa link, ringkasan pelacak, health check, banner gangguan,
+    // laporan masalah, cadangan, transfer QR, statistik pribadi
+    // ============================================================
+    const LS = {
+      get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
+      set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    };
+
+    // ---------- (8) Generator nama yang mudah dibaca: kata-kata-angka ----------
+    const NAME_ADJ = ['biru', 'hijau', 'merah', 'kuning', 'ungu', 'jingga', 'perak', 'emas', 'cepat', 'pelan', 'ceria', 'tenang', 'berani', 'lucu', 'manis', 'segar', 'hangat', 'dingin', 'terang', 'lembut', 'ramah', 'gesit', 'cerdik', 'santai', 'mungil', 'besar', 'bulat', 'harum', 'renyah', 'cerah'];
+    const NAME_NOUN = ['kucing', 'rusa', 'panda', 'koala', 'elang', 'kelinci', 'singa', 'kerbau', 'jerapah', 'semut', 'kopi', 'teh', 'roti', 'jeruk', 'mangga', 'apel', 'melon', 'bulan', 'bintang', 'awan', 'hujan', 'pelangi', 'gunung', 'pantai', 'sungai', 'bunga', 'daun', 'batu', 'kapal', 'sepeda'];
+    function friendlyName() {
+      const pick = (a) => a[Math.floor(Math.random() * a.length)];
+      return `${pick(NAME_ADJ)}-${pick(NAME_NOUN)}-${10 + Math.floor(Math.random() * 90)}`;
+    }
+
+    // ---------- Log error terakhir (untuk laporan masalah) ----------
+    const errLog = [];
+    function noteError(provider, message, where) {
+      errLog.push({ provider: provider || '?', message: String(message || '').slice(0, 200), where, at: new Date().toISOString() });
+      if (errLog.length > 8) errLog.shift();
+    }
+
+    // ---------- (24) Statistik pribadi ----------
+    const seenSet = new Set(LS.get('gedmail-seen', []));
+    function myStats() {
+      const s = LS.get('gedmail-mystats', {});
+      return { emails: s.emails || 0, otps: s.otps || 0, trackers: s.trackers || 0 };
+    }
+    function bumpStat(k, n = 1) {
+      const s = LS.get('gedmail-mystats', {});
+      s[k] = (s[k] || 0) + n;
+      LS.set('gedmail-mystats', s);
+      renderMyStats();
+    }
+    function markSeenStat(kind, addr, id, amount = 1) {
+      const key = kind + '|' + addr + '|' + id;
+      if (seenSet.has(key)) return;
+      seenSet.add(key);
+      LS.set('gedmail-seen', [...seenSet].slice(-2000));
+      bumpStat(kind === 'o' ? 'otps' : 'trackers', amount);
+    }
+    function savedSeconds(s) { return s.emails * 60 + s.otps * 15; }
+    function fmtSaved(sec) {
+      if (sec < 60) return sec + ' ' + tr('dtk', 'sec');
+      const m = Math.round(sec / 60);
+      if (m < 60) return m + ' ' + tr('mnt', 'min');
+      return Math.floor(m / 60) + tr('j ', 'h ') + (m % 60) + 'm';
+    }
+    function renderMyStats() {
+      const s = myStats();
+      const set = (id, v) => { const el = $(id); if (el) el.textContent = v; };
+      const loc = currentLang === 'id' ? 'id-ID' : 'en-US';
+      set('msvEmails', s.emails.toLocaleString(loc));
+      set('msvOtps', s.otps.toLocaleString(loc));
+      set('msvTrackers', s.trackers.toLocaleString(loc));
+      set('msvSaved', '≈ ' + fmtSaved(savedSeconds(s)));
+    }
+    $('btnShareStats').addEventListener('click', async () => {
+      const s = myStats();
+      const url = /^https?:$/.test(location.protocol) ? location.origin + location.pathname : '';
+      const text = tr(
+        `Aku sudah pakai GedMail: ${s.emails} email sementara dibuat, ${s.otps} kode OTP terdeteksi otomatis, hemat sekitar ${fmtSaved(savedSeconds(s))}.`,
+        `I've used GedMail: ${s.emails} temporary emails created, ${s.otps} OTP codes detected automatically, saving about ${fmtSaved(savedSeconds(s))}.`
+      );
+      if (navigator.share) {
+        try { await navigator.share(url ? { title: 'GedMail', text, url } : { title: 'GedMail', text }); return; }
+        catch (e) { if (e && e.name === 'AbortError') return; }
+      }
+      copyToClipboard(url ? text + ' ' + url : text, 'toastStatsCopied');
+    });
+
+    // ---------- (4) Status baca, hapus lokal, mode pilih ----------
+    const readSet = new Set(LS.get('gedmail-read', []));
+    const delSet = new Set(LS.get('gedmail-del', []));
+    const mkey = (id) => state.address + '|' + id;
+    function persistRead() { LS.set('gedmail-read', [...readSet].slice(-1500)); }
+    function persistDel() { LS.set('gedmail-del', [...delSet].slice(-1500)); }
+    const ui = { q: '', unread: false, select: false, picked: new Set() };
+
+    function resetMsgUi() {
+      ui.q = ''; ui.unread = false; ui.select = false; ui.picked.clear();
+      const s = $('msgSearch'); if (s) s.value = '';
+    }
+
+    // (3) pencarian berdasarkan pengirim atau subjek + filter belum dibaca
+    function visibleMessages() {
+      const q = ui.q.trim().toLowerCase();
+      return state.messages.filter(m => {
+        if (ui.unread && readSet.has(mkey(m.id))) return false;
+        if (!q) return true;
+        return ((m.from || '') + ' ' + (m.subject || '')).toLowerCase().includes(q);
+      });
+    }
+
+    function updateSelBar() {
+      const c = $('selCount'); if (!c) return;
+      c.textContent = ui.picked.size + ' ' + tr('dipilih', 'selected');
+      $('btnMarkSel').disabled = ui.picked.size === 0;
+      $('btnDelSel').disabled = ui.picked.size === 0;
+      const ids = visibleMessages().map(m => m.id);
+      $('btnSelAll').textContent = (ids.length && ids.every(id => ui.picked.has(id))) ? tr('Batal pilih semua', 'Unselect all') : i18n[currentLang].btnSelAll;
+    }
+
+    function renderMsgTools() {
+      const f = $('btnFilterUnread'), s = $('btnSelectMode'), bar = $('selBar'), tools = $('msgTools');
+      if (!f) return;
+      tools.style.display = state.messages.length ? 'flex' : 'none';
+      f.classList.toggle('on', ui.unread);
+      s.classList.toggle('on', ui.select);
+      bar.style.display = (ui.select && state.messages.length) ? 'flex' : 'none';
+      const n = state.messages.filter(m => !readSet.has(mkey(m.id))).length;
+      f.textContent = i18n[currentLang].fUnread + (n ? ` (${n})` : '');
+      updateSelBar();
+    }
+
+    function deleteMessages(ids) {
+      const addr = state.address; if (!addr || !ids.length) return;
+      ids.forEach(id => delSet.add(addr + '|' + id));
+      persistDel();
+      state.messages = state.messages.filter(m => !ids.includes(m.id));
+      state.messageCache[addr] = [...state.messages];
+      ui.picked.clear();
+      renderMessages();
+      const p = state.activeProvider, t = state.token;
+      if (p && typeof p.deleteMessage === 'function') {
+        (async () => { for (const id of ids) { try { await p.deleteMessage(t, id); } catch (e) {} } })();
+      }
+      showToast(tr(`${ids.length} pesan dihapus`, `${ids.length} message(s) deleted`));
+    }
+
+    $('msgSearch').addEventListener('input', (e) => { ui.q = e.target.value; renderMessages(); });
+    $('btnFilterUnread').addEventListener('click', () => { ui.unread = !ui.unread; renderMessages(); });
+    $('btnSelectMode').addEventListener('click', () => { ui.select = !ui.select; ui.picked.clear(); renderMessages(); });
+    $('btnSelAll').addEventListener('click', () => {
+      const ids = visibleMessages().map(m => m.id);
+      const all = ids.length > 0 && ids.every(id => ui.picked.has(id));
+      ui.picked.clear(); if (!all) ids.forEach(id => ui.picked.add(id));
+      renderMessages();
+    });
+    $('btnMarkSel').addEventListener('click', () => {
+      if (!ui.picked.size) return;
+      ui.picked.forEach(id => readSet.add(mkey(id)));
+      persistRead(); ui.picked.clear(); renderMessages();
+      showToast(tr('Ditandai sudah dibaca', 'Marked as read'));
+    });
+    $('btnDelSel').addEventListener('click', () => {
+      if (!ui.picked.size) return;
+      if (!confirm(tr(`Hapus ${ui.picked.size} pesan dari daftar ini?`, `Delete ${ui.picked.size} message(s) from this list?`))) return;
+      deleteMessages([...ui.picked]);
+    });
+
+    // ---------- (5) Label dan (6) pin untuk alamat ----------
+    function updateAddrMeta() {
+      const h = state.address ? getHist(state.address) : null;
+      const lab = $('addrLabelChip'), pinB = $('btnPinAddr'), labB = $('btnLabelAddr');
+      if (!lab) return;
+      lab.textContent = h && h.label ? '🏷️ ' + h.label : '';
+      lab.style.display = h && h.label ? 'inline-flex' : 'none';
+      pinB.textContent = h && h.pinned ? '📌 ' + tr('Disematkan', 'Pinned') : '📍 ' + tr('Sematkan', 'Pin');
+      pinB.classList.toggle('on', !!(h && h.pinned));
+      labB.textContent = '🏷️ ' + (h && h.label ? tr('Ubah label', 'Edit label') : tr('Beri label', 'Add label'));
+      pinB.disabled = labB.disabled = !h;
+    }
+    $('btnPinAddr').addEventListener('click', () => {
+      const h = getHist(state.address); if (!h) return;
+      h.pinned = !h.pinned; if (!h.pinned) delete h.pinned;
+      persistHistory(); updateAddrMeta();
+      showToast(h.pinned ? tr('Alamat disematkan', 'Address pinned') : tr('Sematan dilepas', 'Pin removed'));
+    });
+    $('btnLabelAddr').addEventListener('click', () => {
+      const h = getHist(state.address); if (!h) return;
+      $('labelInput').value = h.label || '';
+      openModal('labelOverlay'); setTimeout(() => $('labelInput').focus(), 100);
+    });
+    function saveLabel() {
+      const h = getHist(state.address); if (!h) { closeModal('labelOverlay'); return; }
+      const v = $('labelInput').value.trim().slice(0, 40);
+      if (v) h.label = v; else delete h.label;
+      persistHistory(); updateAddrMeta(); closeModal('labelOverlay');
+    }
+    $('btnSaveLabel').addEventListener('click', saveLabel);
+    $('labelInput').addEventListener('keydown', (e) => { if (e.key === 'Enter') saveLabel(); });
+    $('btnCancelLabel').addEventListener('click', () => closeModal('labelOverlay'));
+    $('btnCloseLabel').addEventListener('click', () => closeModal('labelOverlay'));
+    $('labelOverlay').addEventListener('click', (e) => { if (e.target === $('labelOverlay')) closeModal('labelOverlay'); });
+
+    window.togglePinHistory = function(index) {
+      const h = state.history[index]; if (!h) return;
+      h.pinned = !h.pinned; if (!h.pinned) delete h.pinned;
+      persistHistory(); renderHistory();
+      if (state.address === h.address) updateAddrMeta();
+    };
+
+    // ---------- (12) Pemeriksa link ----------
+    const SHORTENERS = new Set(['bit.ly', 'tinyurl.com', 't.co', 'goo.gl', 'ow.ly', 'is.gd', 'buff.ly', 'cutt.ly', 'rebrand.ly', 'shorturl.at', 'tiny.cc', 's.id', 'rb.gy', 't.ly', 'lnkd.in', 'bit.do', 'v.gd', 'shorte.st', 'adf.ly']);
+    const BAD_TLDS = new Set(['zip', 'mov', 'top', 'xyz', 'click', 'tk', 'ml', 'ga', 'cf', 'gq', 'icu', 'cam', 'monster', 'buzz', 'loan', 'win', 'bid', 'download', 'review', 'work', 'rest']);
+    const BRANDS = {
+      paypal: ['paypal.com'], google: ['google.com', 'gmail.com', 'googleapis.com', 'google.co.id', 'googleusercontent.com', 'googlemail.com', 'goo.gl', 'youtube.com', 'gstatic.com'],
+      facebook: ['facebook.com', 'fb.com', 'meta.com', 'facebookmail.com'], instagram: ['instagram.com'], apple: ['apple.com', 'icloud.com'],
+      microsoft: ['microsoft.com', 'live.com', 'office.com', 'outlook.com', 'microsoftonline.com'], amazon: ['amazon.com', 'amazon.co.id', 'amazonaws.com'],
+      netflix: ['netflix.com'], shopee: ['shopee.co.id', 'shopee.com', 'shopee.sg'], tokopedia: ['tokopedia.com'], whatsapp: ['whatsapp.com', 'wa.me'],
+      telegram: ['telegram.org', 't.me'], binance: ['binance.com'], tiktok: ['tiktok.com'], gojek: ['gojek.com'],
+      dana: ['dana.id'], ovo: ['ovo.id'], bca: ['bca.co.id', 'klikbca.com'], bni: ['bni.co.id'], bri: ['bri.co.id'], mandiri: ['bankmandiri.co.id', 'mandiri.co.id']
+    };
+    function regDomain(host) {
+      const p = host.split('.');
+      if (p.length <= 2) return host;
+      const sl = p[p.length - 2], tld = p[p.length - 1];
+      if (tld.length === 2 && ['co', 'com', 'or', 'go', 'ac', 'net', 'org', 'web', 'sch', 'my', 'gov', 'edu'].includes(sl)) return p.slice(-3).join('.');
+      return p.slice(-2).join('.');
+    }
+    function analyzeLink(href, shownText) {
+      let u; try { u = new URL(href); } catch (e) { return null; }
+      if (!/^https?:$/.test(u.protocol)) return null;
+      const host = u.hostname.toLowerCase().replace(/\.$/, '');
+      const reg = regDomain(host);
+      const warns = [];
+      if (u.protocol === 'http:') warns.push({ lvl: 'warn', msg: tr('Tidak terenkripsi (http), data bisa disadap.', 'Not encrypted (http), data can be intercepted.') });
+      if (/^\d{1,3}(\.\d{1,3}){3}$/.test(host) || host.startsWith('[')) warns.push({ lvl: 'bad', msg: tr('Memakai alamat IP, bukan nama domain.', 'Uses an IP address instead of a domain name.') });
+      if (host.includes('xn--')) warns.push({ lvl: 'bad', msg: tr('Domain memakai karakter yang bisa menyerupai huruf lain (punycode).', 'Domain uses look-alike characters (punycode).') });
+      if (u.username || u.password) warns.push({ lvl: 'bad', msg: tr('Mengandung tanda @ pada alamat, trik untuk menyamarkan domain asli.', 'Contains @ in the address, a trick to disguise the real domain.') });
+      if (SHORTENERS.has(reg)) warns.push({ lvl: 'warn', msg: tr('Link pendek: tujuan akhirnya tersembunyi sampai dibuka.', 'Shortened link: the final destination is hidden until opened.') });
+      const tld = host.split('.').pop();
+      if (BAD_TLDS.has(tld)) warns.push({ lvl: 'warn', msg: tr(`Domain berakhiran .${tld} sering dipakai untuk penipuan.`, `.${tld} domains are often used for scams.`) });
+      if (host.split('.').length > 4) warns.push({ lvl: 'warn', msg: tr('Terlalu banyak subdomain, domain asli ada di bagian paling kanan.', 'Too many subdomains; the real domain is the rightmost part.') });
+      const tokens = host.split(/[.\-]/);
+      for (const brand in BRANDS) {
+        const mimic = brand.length >= 6 ? host.replace(/[.\-]/g, '').includes(brand) : tokens.includes(brand);
+        if (mimic && !BRANDS[brand].some(d => host === d || host.endsWith('.' + d))) {
+          warns.push({ lvl: 'bad', msg: tr(`Nama "${brand}" ada di alamat, tetapi ini bukan domain resminya.`, `The name "${brand}" appears in the address, but this is not its official domain.`) });
+          break;
+        }
+      }
+      const m = /^\s*(?:https?:\/\/)?((?:[a-z0-9-]+\.)+[a-z]{2,})(?:[\/?#:]|\s|$)/i.exec(shownText || '');
+      if (m && regDomain(m[1].toLowerCase()) !== reg) warns.push({ lvl: 'warn', msg: tr(`Teks link menampilkan ${m[1].toLowerCase()}, tetapi tujuannya ${host}.`, `The link text shows ${m[1].toLowerCase()}, but it goes to ${host}.`) });
+      if ([...u.searchParams.values()].some(v => /^https?:\/\//i.test(v))) warns.push({ lvl: 'warn', msg: tr('Link pengalihan: membawa ke alamat lain yang ada di dalam parameternya.', 'Redirect link: forwards to another address inside its parameters.') });
+      const level = warns.some(w => w.lvl === 'bad') ? 'bad' : (warns.length ? 'warn' : 'ok');
+      return { host, reg, warns, level, url: u.href };
+    }
+    function showLinkCheck(href, text) {
+      const a = analyzeLink(href, text);
+      if (!a) { showToast(tr('Hanya link http/https yang bisa dibuka.', 'Only http/https links can be opened.'), 'error'); return; }
+      const body = $('linkBody'); body.innerHTML = '';
+      const lab = document.createElement('div'); lab.className = 'lc-label'; lab.textContent = tr('Tujuan sebenarnya', 'Actual destination');
+      const host = document.createElement('div'); host.className = 'lc-host'; host.textContent = a.host;
+      const full = document.createElement('code'); full.className = 'lc-full'; full.textContent = a.url.length > 300 ? a.url.slice(0, 300) + '…' : a.url;
+      body.appendChild(lab); body.appendChild(host); body.appendChild(full);
+      const list = document.createElement('ul'); list.className = 'lc-list';
+      if (!a.warns.length) {
+        const li = document.createElement('li'); li.className = 'ok';
+        li.textContent = '✅ ' + tr('Tidak ada tanda mencurigakan yang terdeteksi.', 'No suspicious signs detected.');
+        list.appendChild(li);
+      } else {
+        a.warns.forEach(w => { const li = document.createElement('li'); li.className = w.lvl; li.textContent = (w.lvl === 'bad' ? '⛔ ' : '⚠️ ') + w.msg; list.appendChild(li); });
+      }
+      body.appendChild(list);
+      const note = document.createElement('p'); note.style.cssText = 'font-size:0.8rem;margin-bottom:14px;';
+      note.textContent = tr('Pemeriksaan ini bukan jaminan aman. Jangan isi password atau data penting jika ragu.', 'This check is not a safety guarantee. Do not enter passwords or sensitive data if unsure.');
+      body.appendChild(note);
+      const row = document.createElement('div'); row.className = 'input-modal-actions';
+      const bCancel = document.createElement('button'); bCancel.className = 'btn btn-ghost'; bCancel.style.fontWeight = '800'; bCancel.textContent = i18n[currentLang].btnCancel;
+      bCancel.addEventListener('click', () => closeModal('linkOverlay'));
+      const bOpen = document.createElement('button'); bOpen.className = 'btn ' + (a.level === 'bad' ? 'btn-danger' : 'btn-primary'); bOpen.style.padding = '12px 24px';
+      bOpen.textContent = a.level === 'ok' ? tr('Buka link', 'Open link') : tr('Tetap buka', 'Open anyway');
+      bOpen.addEventListener('click', () => { window.open(a.url, '_blank', 'noopener,noreferrer'); closeModal('linkOverlay'); });
+      row.appendChild(bCancel); row.appendChild(bOpen); body.appendChild(row);
+      openModal('linkOverlay');
+    }
+    function openLinkSmart(href, text) {
+      const a = analyzeLink(href, text);
+      if (a && !a.warns.length) window.open(a.url, '_blank', 'noopener,noreferrer');
+      else showLinkCheck(href, text);
+    }
+    function bindLinkGuard(doc) {
+      const handler = (e) => {
+        const el = e.target && e.target.closest ? e.target.closest('a') : null;
+        if (!el) return;
+        e.preventDefault();
+        const href = el.getAttribute('href') || '';
+        if (/^https?:\/\//i.test(href)) showLinkCheck(href, (el.textContent || '').trim());
+      };
+      doc.addEventListener('click', handler);
+      doc.addEventListener('auxclick', handler);
+    }
+    $('btnCloseLink').addEventListener('click', () => closeModal('linkOverlay'));
+    $('linkOverlay').addEventListener('click', (e) => { if (e.target === $('linkOverlay')) closeModal('linkOverlay'); });
+
+    // ---------- (1) Deteksi link verifikasi / konfirmasi ----------
+    function findVerifyLink(msg) {
+      const KW = /(verif|confirm|konfirm|activat|aktivasi|aktifkan|validat|validasi|magic[-_ ]?link|reset|atur[- ]ulang|set[-_ ]?password)/i;
+      const BAD = /(unsubscribe|unsub|berhenti|opt[-_ ]?out|privacy|kebijakan|terms|syarat|help|bantuan|support|preferences|facebook\.com|twitter\.com|x\.com|instagram\.com|linkedin\.com|youtube\.com|play\.google|apps\.apple)/i;
+      const cands = [];
+      if (msg.html) {
+        try {
+          const doc = new DOMParser().parseFromString(msg.html, 'text/html');
+          doc.querySelectorAll('a[href]').forEach(a => {
+            const href = a.getAttribute('href') || '';
+            if (!/^https?:\/\//i.test(href)) return;
+            const txt = (a.textContent || '').trim();
+            if (BAD.test(href) || BAD.test(txt)) return;
+            let s = 0; if (KW.test(txt)) s += 3; if (KW.test(href)) s += 2;
+            if (s) cands.push({ href, text: txt, score: s });
+          });
+        } catch (e) {}
+      }
+      const plain = msg.text || (msg.html ? msg.html.replace(/<[^>]+>/g, ' ') : '');
+      const re = /https?:\/\/[^\s<>"')\]]+/gi; let m;
+      while ((m = re.exec(plain)) !== null) {
+        const href = m[0].replace(/[.,;:!?]+$/, '');
+        if (BAD.test(href)) continue;
+        const ctx = plain.slice(Math.max(0, m.index - 80), m.index);
+        let s = 0; if (KW.test(ctx)) s += 3; if (KW.test(href)) s += 2;
+        if (s) cands.push({ href, text: '', score: s });
+      }
+      cands.sort((a, b) => b.score - a.score);
+      return cands[0] || null;
+    }
+
+    // ---------- (13) Ringkasan pelacak dan gambar yang diblokir ----------
+    const TRACK_SRC = /(doubleclick|google-analytics|googletagmanager|facebook\.com\/tr|list-manage|mailchimp|sendgrid|mandrillapp|sparkpost|mailgun|hubspot|hs-analytics|mixpanel|segment\.io|customer\.io|braze|klaviyo|iterable|sailthru|returnpath|litmus|mailtrack|yesware|bananatag|getnotify|sendinblue|brevo|constantcontact|salesforce|exacttarget|pardot|marketo|eloqua|amazonses|\/(track|tracking|open|pixel|beacon|wf\/open)\b|[?&](utm_|trk=|track))/i;
+    function analyzeTrackers(html) {
+      let trackers = 0, images = 0;
+      try {
+        const doc = new DOMParser().parseFromString(html, 'text/html');
+        doc.querySelectorAll('img').forEach(img => {
+          const src = img.getAttribute('src') || '';
+          if (!/^(https?:)?\/\//i.test(src)) return;
+          const w = parseInt(img.getAttribute('width') || '', 10), h = parseInt(img.getAttribute('height') || '', 10);
+          const st = (img.getAttribute('style') || '').replace(/\s/g, '').toLowerCase();
+          const tiny = (!isNaN(w) && w <= 2) || (!isNaN(h) && h <= 2) || /width:[0-2]px|height:[0-2]px|display:none|visibility:hidden/.test(st);
+          if (tiny || TRACK_SRC.test(src)) trackers++; else images++;
+        });
+      } catch (e) {}
+      return { trackers, images };
+    }
+
+    // ---------- (14) Health check penyedia ----------
+    const health = {};
+    let healthAt = 0, healthRunning = false;
+    const HEALTH_TIMEOUT = 7000;
+    mailTmProvider.ping = () => mfetch('https://api.mail.tm/domains', {}, HEALTH_TIMEOUT);
+    mailGwProvider.ping = () => mfetch('https://api.mail.gw/domains', {}, HEALTH_TIMEOUT);
+    guerrillaProvider.ping = () => mfetch('https://api.guerrillamail.com/ajax.php?f=get_email_address&lang=en&site=sharklasers.com', {}, HEALTH_TIMEOUT);
+    providers.forEach(p => {
+      if (p.name.startsWith('GrabMail')) {
+        p.pingGroup = 'grabmail';
+        p.ping = () => mfetch('https://grabmail.io/api/v1/mailbox?address=' + encodeURIComponent('healthcheck@' + p.domain), {}, HEALTH_TIMEOUT);
+      }
+    });
+    // Mail.tm / Mail.gw bisa menghapus pesan di server (best effort)
+    [mailTmProvider, mailGwProvider].forEach(p => {
+      const base = 'https://api.' + p.domain;
+      p.deleteMessage = async (token, id) => { await mfetch(`${base}/messages/${id}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } }); };
+    });
+
+    function shortName(p) { return p.name.replace('GrabMail @', 'Grab·'); }
+    function bestProvider() {
+      let best = null;
+      providers.forEach(p => { const h = health[p.name]; if (h && h.state === 'ok' && (!best || h.ms < health[best.name].ms)) best = p; });
+      return best;
+    }
+    function orderedProviders(list) {
+      const rank = (p) => { const h = health[p.name]; if (!h || h.state === 'wait') return [1, 0]; return h.state === 'ok' ? [0, h.ms] : [2, 0]; };
+      return [...list].sort((a, b) => { const ra = rank(a), rb = rank(b); return (ra[0] - rb[0]) || (ra[1] - rb[1]); });
+    }
+    function healthBadge(value) {
+      if (value === 'auto') { const b = bestProvider(); return b ? ` <small>⚡ ${escapeHtml(shortName(b))}</small>` : ''; }
+      const h = health[value];
+      if (!h) return '';
+      if (h.state === 'ok') return ` <small>${h.ms} ms</small>`;
+      if (h.state === 'bad') return ` <small>✕ ${tr('mati', 'down')}</small>`;
+      return '';
+    }
+    function renderHealth() {
+      const box = $('healthBox'); if (!box) return;
+      const best = bestProvider();
+      const checking = providers.some(p => health[p.name] && health[p.name].state === 'wait');
+      box.innerHTML = `<div class="health-head"><span>${tr('Status penyedia', 'Provider status')}${best ? ' · ⚡ ' + escapeHtml(shortName(best)) : ''}</span><span style="display:flex;gap:6px;"><button type="button" class="chip-btn" id="btnHealthRefresh"${checking ? ' disabled' : ''}>↻ ${tr('Cek ulang', 'Recheck')}</button><button type="button" class="chip-btn" id="btnReportHealth" title="${tr('Laporkan masalah', 'Report a problem')}">🚩</button></span></div><div class="health-list">` +
+        providers.map(p => {
+          const h = health[p.name] || { state: 'none' };
+          const cls = h.state === 'ok' ? 'ok' : h.state === 'bad' ? 'bad' : h.state === 'wait' ? 'wait' : '';
+          const sub = h.state === 'ok' ? `${h.ms} ms` : h.state === 'bad' ? tr('mati', 'down') : h.state === 'wait' ? '…' : '';
+          return `<span class="hc-chip${best === p ? ' best' : ''}"><i class="hc-dot ${cls}"></i>${escapeHtml(shortName(p))}${sub ? ` <small>${sub}</small>` : ''}</span>`;
+        }).join('') + '</div>';
+      $('btnHealthRefresh').addEventListener('click', runHealthCheck);
+      $('btnReportHealth').addEventListener('click', openReport);
+    }
+    async function runHealthCheck() {
+      if (healthRunning) return;
+      healthRunning = true;
+      const groups = new Map();
+      providers.forEach(p => { health[p.name] = { state: 'wait' }; const k = p.pingGroup || p.name; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+      renderHealth();
+      await Promise.all([...groups.values()].map(async (list) => {
+        const t0 = performance.now(); let result;
+        try {
+          const r = await list[0].ping();
+          const ms = Math.round(performance.now() - t0);
+          result = (r.ok || r.status === 429) ? { state: 'ok', ms } : { state: 'bad', err: 'HTTP ' + r.status };
+        } catch (e) { result = { state: 'bad', err: e.message }; }
+        list.forEach(p => { health[p.name] = { ...result, at: Date.now() }; if (result.state === 'bad') noteError(p.name, 'health check: ' + result.err, 'health'); });
+      }));
+      healthRunning = false; healthAt = Date.now();
+      renderHealth();
+      try { renderDomainMenu(); } catch (e) {}
+    }
+    setInterval(() => { if (!document.hidden && !healthRunning && Date.now() - healthAt > 5 * 60 * 1000) runHealthCheck(); }, 60000);
+
+    // ---------- (15) Banner gangguan dari Firebase ----------
+    let annData = null;
+    const annKey = (v) => String(v.id || v.message || v.message_id || v.message_en || '');
+    function renderAnnouncement() {
+      const el = $('annBanner'); if (!el) return;
+      const v = annData;
+      const msg = (v && typeof v === 'object') ? ((currentLang === 'en' ? (v.message_en || v.message || v.message_id) : (v.message_id || v.message || v.message_en)) || '') : '';
+      if (!msg || v.active === false || localStorage.getItem('gedmail-ann-dismissed') === annKey(v)) { el.classList.remove('show'); return; }
+      const lvl = ['info', 'warn', 'error'].includes(v.level) ? v.level : 'info';
+      el.className = 'ann-banner show ' + lvl;
+      $('annText').textContent = (lvl === 'error' ? '⛔ ' : lvl === 'warn' ? '⚠️ ' : 'ℹ️ ') + String(msg).slice(0, 400);
+    }
+    function initAnnouncement() {
+      try {
+        db.ref('announcement').on('value', (snap) => {
+          const val = snap.val();
+          annData = typeof val === 'string' ? { message: val } : val;
+          renderAnnouncement();
+        }, (err) => console.warn('Pengumuman tidak bisa dibaca:', err && err.message));
+      } catch (e) { console.warn(e); }
+    }
+    $('annClose').addEventListener('click', () => {
+      if (annData) { try { localStorage.setItem('gedmail-ann-dismissed', annKey(annData)); } catch (e) {} }
+      $('annBanner').classList.remove('show');
+    });
+
+    // ---------- (16) Laporkan masalah ke Sentry ----------
+    let lastReportAt = 0;
+    function buildReportCtx() {
+      const last = errLog[errLog.length - 1] || null;
+      const hsnap = {};
+      providers.forEach(p => { const h = health[p.name]; if (h) hsnap[p.name] = h.state === 'ok' ? h.ms + 'ms' : h.state + (h.err ? ': ' + String(h.err).slice(0, 80) : ''); });
+      return {
+        provider: state.activeProvider ? state.activeProvider.name : (last ? last.provider : 'none'),
+        lastError: last ? last.message : null,
+        errorWhere: last ? last.where : null,
+        recentErrors: errLog.slice(-5),
+        corsSuspected: !!(last && /Gagal terhubung ke server|Failed to fetch|NetworkError/i.test(last.message) && navigator.onLine),
+        online: navigator.onLine,
+        browser: navigator.userAgent,
+        browserLang: navigator.language,
+        appLang: currentLang,
+        addressDomain: state.address ? state.address.split('@')[1] : null,
+        health: hsnap,
+        page: location.origin + location.pathname
+      };
+    }
+    function openReport() {
+      const c = buildReportCtx();
+      $('reportPreview').textContent = [
+        tr('Penyedia', 'Provider') + ': ' + c.provider,
+        tr('Error terakhir', 'Last error') + ': ' + (c.lastError || '-'),
+        tr('Dugaan CORS/diblokir', 'Suspected CORS/blocked') + ': ' + (c.corsSuspected ? tr('ya', 'yes') : tr('tidak', 'no')),
+        tr('Status penyedia', 'Provider status') + ': ' + (Object.keys(c.health).length ? Object.entries(c.health).map(([k, v]) => k + ' ' + v).join(', ') : '-'),
+        tr('Browser', 'Browser') + ': ' + c.browser
+      ].join('\n');
+      $('reportNote').value = '';
+      openModal('reportOverlay');
+    }
+    function sendReport() {
+      if (Date.now() - lastReportAt < 30000) { showToast(tr('Tunggu sebentar sebelum mengirim laporan lagi.', 'Please wait a moment before sending another report.'), 'error'); return; }
+      const c = buildReportCtx();
+      c.note = $('reportNote').value.trim().slice(0, 500);
+      try {
+        Sentry.withScope((scope) => {
+          scope.setTag('report', 'user');
+          scope.setTag('provider', c.provider);
+          scope.setTag('cors_suspected', String(c.corsSuspected));
+          scope.setContext('report', c);
+          scope.setLevel('warning');
+          Sentry.captureMessage('Laporan pengguna: ' + c.provider + ' - ' + (c.lastError || 'tanpa error'));
+        });
+        lastReportAt = Date.now();
+        closeModal('reportOverlay');
+        showToast(tr('Laporan terkirim. Terima kasih!', 'Report sent. Thank you!'));
+      } catch (e) { showToast(tr('Gagal mengirim laporan.', 'Failed to send the report.'), 'error'); }
+    }
+    $('btnReportDash').addEventListener('click', openReport);
+    $('btnSendReport').addEventListener('click', sendReport);
+    $('btnCancelReport').addEventListener('click', () => closeModal('reportOverlay'));
+    $('btnCloseReport').addEventListener('click', () => closeModal('reportOverlay'));
+    $('reportOverlay').addEventListener('click', (e) => { if (e.target === $('reportOverlay')) closeModal('reportOverlay'); });
+
+    // ---------- (19) Cadangan dan pemulihan riwayat ----------
+    function validEntry(it) {
+      if (!it || typeof it !== 'object') return false;
+      if (typeof it.providerName !== 'string' || !providers.some(p => p.name === it.providerName)) return false;
+      if (typeof it.address !== 'string' || !/^[A-Za-z0-9._+\-]{1,100}@[A-Za-z0-9.\-]{3,100}$/.test(it.address)) return false;
+      if (typeof it.token !== 'string' || !/^[A-Za-z0-9._\-@+=~%]{1,4000}$/.test(it.token)) return false;
+      if (typeof it.expiresAt !== 'number' || !isFinite(it.expiresAt)) return false;
+      if (it.accountId != null && (typeof it.accountId !== 'string' || !/^[A-Za-z0-9._\-]{1,200}$/.test(it.accountId))) return false;
+      return true;
+    }
+    function cleanEntry(it) {
+      const p = providers.find(x => x.name === it.providerName);
+      const e = { providerName: it.providerName, address: it.address, token: it.token, expiresAt: Math.min(it.expiresAt, Date.now() + p.ttl) };
+      if (it.accountId) e.accountId = it.accountId;
+      if (typeof it.label === 'string' && it.label.trim()) e.label = it.label.trim().slice(0, 40);
+      if (it.pinned === true) e.pinned = true;
+      return e;
+    }
+    function exportHistory() {
+      if (!state.history.length) { showToast(tr('Belum ada riwayat untuk dicadangkan.', 'No history to back up yet.'), 'error'); return; }
+      if (!confirm(tr('File cadangan berisi token akses inbox. Simpan di tempat aman dan jangan dibagikan. Lanjutkan?', 'The backup file contains inbox access tokens. Keep it safe and do not share it. Continue?'))) return;
+      const data = { app: 'gedmail', version: 1, exportedAt: new Date().toISOString(), history: state.history, stats: myStats() };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `gedmail-backup-${todayKey()}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      showToast(tr('Cadangan diunduh.', 'Backup downloaded.'));
+    }
+    function importHistory(file) {
+      if (file.size > 2 * 1024 * 1024) { showToast(tr('File terlalu besar.', 'File is too large.'), 'error'); return; }
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const data = JSON.parse(reader.result);
+          if (!data || data.app !== 'gedmail' || !Array.isArray(data.history)) throw new Error('format');
+          let added = 0, updated = 0;
+          data.history.slice(0, 200).forEach(it => {
+            if (!validEntry(it)) return;
+            const clean = cleanEntry(it);
+            const old = getHist(clean.address);
+            if (old) {
+              if (clean.label && !old.label) old.label = clean.label;
+              if (clean.pinned && !old.pinned) old.pinned = true;
+              updated++;
+            } else { state.history.push(clean); added++; }
+          });
+          trimHistory(); persistHistory(); renderHistory();
+          if (data.stats && typeof data.stats === 'object') {
+            const cur = LS.get('gedmail-mystats', {});
+            ['emails', 'otps', 'trackers'].forEach(k => { const v = Math.floor(Number(data.stats[k])); if (isFinite(v) && v > (cur[k] || 0)) cur[k] = v; });
+            LS.set('gedmail-mystats', cur); renderMyStats();
+          }
+          showToast(tr(`Dipulihkan: ${added} baru, ${updated} diperbarui.`, `Restored: ${added} new, ${updated} updated.`));
+        } catch (e) { showToast(tr('File cadangan tidak valid.', 'Invalid backup file.'), 'error'); }
+      };
+      reader.onerror = () => showToast(tr('Gagal membaca file.', 'Failed to read the file.'), 'error');
+      reader.readAsText(file);
+    }
+    $('btnBackup').addEventListener('click', exportHistory);
+    $('btnRestore').addEventListener('click', () => $('fileRestore').click());
+    $('fileRestore').addEventListener('change', (e) => { const f = e.target.files && e.target.files[0]; if (f) importHistory(f); e.target.value = ''; });
+
+    // ---------- (20) Transfer inbox lewat QR ----------
+    function buildTransferUrl() {
+      const h = getHist(state.address);
+      const payload = { v: 1, p: state.activeProvider.name, a: state.address, k: state.token, e: h ? h.expiresAt : Date.now() + state.activeProvider.ttl };
+      if (state.accountId) payload.i = state.accountId;
+      const bytes = new TextEncoder().encode(JSON.stringify(payload));
+      let bin = ''; bytes.forEach(b => { bin += String.fromCharCode(b); });
+      const b64 = btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+      return location.origin + location.pathname + '#t=' + b64;
+    }
+    function decodeTransfer(b64u) {
+      const b64 = b64u.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(b64 + '='.repeat((4 - b64.length % 4) % 4));
+      return JSON.parse(new TextDecoder().decode(Uint8Array.from(bin, c => c.charCodeAt(0))));
+    }
+    // Mengembalikan true bila inbox berhasil dipasang dari link transfer
+    function handleTransferHash() {
+      const m = /^#t=([A-Za-z0-9_-]+)$/.exec(location.hash || '');
+      if (!m) return false;
+      try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {}
+      try {
+        const d = decodeTransfer(m[1]);
+        const raw = { providerName: d.p, address: d.a, token: d.k, expiresAt: d.e, accountId: d.i };
+        if (!validEntry(raw) || raw.expiresAt <= Date.now()) throw new Error('invalid');
+        const entry = cleanEntry(raw);
+        const provider = providers.find(p => p.name === entry.providerName);
+        upsertHistory(entry);
+        state.activeProvider = provider; state.token = entry.token; state.address = entry.address; state.accountId = entry.accountId || null;
+        domainSuffix.textContent = `@${provider.domain}`;
+        return true;
+      } catch (e) {
+        setTimeout(() => showToast(tr('Link transfer tidak valid atau sudah kedaluwarsa.', 'The transfer link is invalid or has expired.'), 'error'), 600);
+        return false;
+      }
+    }
+    window.addEventListener('hashchange', () => {
+      if (handleTransferHash()) { switchView('main'); showToast(tr('Inbox berhasil dipindahkan ke perangkat ini.', 'Inbox moved to this device.')); }
+    });
+
+    let qrTimer = null;
+    function drawQr(text, ec, cell) {
+      const canvas = $('qrCanvas');
+      try { const qr = qrcode(0, ec); qr.addData(text); qr.make(); canvas.innerHTML = qr.createImgTag(cell, 4); }
+      catch (err) { canvas.innerHTML = ''; showToast(tr('Gagal membuat QR.', 'Failed to generate QR.'), 'error'); }
+    }
+    function clearQr() { clearTimeout(qrTimer); $('qrCanvas').innerHTML = ''; }
+    function renderQr(mode) {
+      clearQr();
+      $('tabQrAddr').classList.toggle('on', mode === 'addr');
+      $('tabQrTransfer').classList.toggle('on', mode === 'transfer');
+      const warn = $('qrWarn'), reveal = $('btnQrReveal');
+      if (mode === 'addr') {
+        warn.style.display = 'none'; reveal.style.display = 'none';
+        $('qrMeta').textContent = tr('Scan untuk menyalin alamat', 'Scan to copy the address');
+        drawQr(state.address, 'M', 8);
+        return;
+      }
+      $('qrMeta').textContent = tr('Buka inbox yang sama di perangkat lain', 'Open the same inbox on another device');
+      warn.textContent = tr('⚠️ QR ini berisi akses penuh ke inbox. Siapa pun yang memindainya bisa membaca semua email di alamat ini. Tunjukkan hanya ke perangkat milikmu sendiri.', '⚠️ This QR grants full access to the inbox. Anyone who scans it can read every email at this address. Only show it to your own device.');
+      warn.style.display = 'block'; reveal.style.display = 'inline-flex';
+    }
+    btnQR.addEventListener('click', () => { if (!state.address) return; renderQr('addr'); openModal('qrOverlay'); });
+    $('tabQrAddr').addEventListener('click', () => renderQr('addr'));
+    $('tabQrTransfer').addEventListener('click', () => renderQr('transfer'));
+    $('btnQrReveal').addEventListener('click', () => {
+      if (!state.address || !state.activeProvider) return;
+      if (!/^https?:$/.test(location.protocol)) { showToast(tr('Buka GedMail lewat alamat web (https) agar QR transfer bisa dipindai.', 'Open GedMail from a web address (https) so the transfer QR can be scanned.'), 'error'); return; }
+      drawQr(buildTransferUrl(), 'L', 4);
+      $('btnQrReveal').style.display = 'none';
+      clearTimeout(qrTimer);
+      qrTimer = setTimeout(() => { renderQr('transfer'); showToast(tr('QR transfer disembunyikan otomatis.', 'Transfer QR hidden automatically.')); }, 90000);
+    });
+    btnCloseQR.addEventListener('click', clearQr);
+    qrOverlay.addEventListener('click', (e) => { if (e.target === qrOverlay) clearQr(); });
+
+    // Render ulang komponen baru saat bahasa berganti
+    function renderExtras() {
+      try { renderHealth(); } catch (e) {}
+      try { renderMyStats(); } catch (e) {}
+      try { updateAddrMeta(); } catch (e) {}
+      try { renderAnnouncement(); } catch (e) {}
+    }
+
 
     // ============================================================
     // POLICY MODALS
@@ -2324,7 +3272,7 @@
       applyLanguage(currentLang);
       langToggle.textContent = currentLang.toUpperCase();
       
-      usernameInput.value = 'ged-' + randomString(6);
+      usernameInput.value = friendlyName();
 
       if (Date.now() > state.bulkCooldownEnd && state.bulkCount >= BULK_QUOTA) {
         state.bulkCount = 0; localStorage.setItem('gedmail-bulk-count', '0');
@@ -2333,8 +3281,11 @@
         state.mainCount = 0; localStorage.setItem('gedmail-main-count', '0');
       }
 
+      const transferred = handleTransferHash();
       switchView('main');
       updateMainQuotaUI();
+      renderMyStats(); initAnnouncement(); runHealthCheck();
+      if (transferred) showToast(tr('Inbox berhasil dipindahkan ke perangkat ini.', 'Inbox moved to this device.'));
 
       setInterval(() => {
         if (resetQuotaIfNewDay()) {

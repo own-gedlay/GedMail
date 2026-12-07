@@ -935,6 +935,7 @@
       });
       updateMainQuotaUI();
       updateBulkUIState();
+      if (typeof renderPolicy === 'function') renderPolicy();
       // Hanya segarkan teks di tampilan yang sedang terbuka, JANGAN pindah halaman
       try {
         if (dashboard.classList.contains('active')) renderMessages();
@@ -1125,9 +1126,9 @@
       localStorage.setItem('gedmail-quota-day', todayKey());
       localStorage.setItem('gedmail-main-count', '0'); localStorage.setItem('gedmail-main-cooldown', '0');
       localStorage.setItem('gedmail-bulk-count', '0'); localStorage.setItem('gedmail-bulk-cooldown', '0');
-      if (typeof state !== 'undefined') {
+      try { // state belum ada saat dipanggil pertama kali di awal skrip
         state.mainCount = 0; state.mainCooldownEnd = 0; state.bulkCount = 0; state.bulkCooldownEnd = 0;
-      }
+      } catch (e) { /* belum diinisialisasi, nilai dibaca dari localStorage */ }
       return true;
     }
     resetQuotaIfNewDay();
@@ -1962,20 +1963,59 @@
     // ============================================================
     // POLICY MODALS
     // ============================================================
-    linkPrivacy.addEventListener('click', () => {
-      policyTitle.textContent = i18n[currentLang].privacyPolicy;
-      policyBody.innerHTML = `<p>GedMail sangat menghargai privasi Anda. Website ini adalah aplikasi open-source yang berjalan sepenuhnya di sisi klien (browser Anda).</p><h4>1. Pengumpulan Data</h4><p>Kami tidak memiliki server database pusat yang menyimpan email atau pesan Anda. Semua riwayat email yang Anda buat disimpan secara lokal di memori browser Anda (localStorage).</p><h4>2. Keamanan Pesan</h4><p>Email yang Anda terima bersifat publik. Siapa pun yang mengetahui alamat email sementara Anda dapat membuka kotak masuk tersebut. Jangan gunakan GedMail untuk informasi sensitif atau akun penting (seperti perbankan).</p><h4>3. Pihak Ketiga</h4><p>Kami terhubung ke penyedia layanan email sementara pihak ketiga (seperti Guerrilla Mail atau Mail.tm) untuk menghasilkan alamat. Harap tinjau kebijakan privasi penyedia masing-masing.</p>`;
-      openModal('policyOverlay');
-    });
+    const POLICY_TEXT = {
+      id: {
+        privacy: [
+          "GedMail menghargai privasi Anda. Website ini berjalan di browser Anda dan tidak meminta akun, nama, atau password.",
+          [["1. Data di Perangkat Anda", "Alamat email yang Anda buat, token akses, riwayat, kuota harian, serta pengaturan (bahasa, tema, suara) disimpan di localStorage browser Anda sendiri. Data ini tidak dikirim ke server kami dan hilang jika Anda menghapus data browser."],
+           ["2. Statistik Anonim", "Kami memakai Firebase Realtime Database hanya untuk menghitung jumlah pengunjung, pengguna, dan email yang dibuat. Yang disimpan hanya angka total, tanpa isi pesan, alamat email, atau data pribadi Anda."],
+           ["3. Keamanan Pesan", "Email yang masuk bersifat publik. Siapa pun yang mengetahui alamat sementara Anda dapat membuka kotak masuknya. Jangan gunakan GedMail untuk informasi sensitif atau akun penting seperti perbankan."],
+           ["4. Pihak Ketiga", "Alamat dan pesan dikelola oleh penyedia email sementara pihak ketiga (Guerrilla Mail, Mail.tm, Mail.gw, dan 1secmail). Tampilan website memuat font dari Google Fonts. Harap tinjau kebijakan privasi masing-masing pihak."],
+           ["5. Penghapusan & Kontrol Anda", "Email sementara dihapus otomatis oleh penyedia setelah masa aktifnya habis. Anda juga dapat menghapus alamat, satu riwayat, atau semua riwayat kapan saja. Notifikasi browser bersifat opsional dan hanya aktif jika Anda mengizinkan."]]
+        ],
+        terms: [
+          "Dengan menggunakan GedMail, Anda menyetujui syarat dan ketentuan berikut:",
+          [["1. Penggunaan yang Wajar", "Layanan ini gratis untuk pendaftaran singkat, verifikasi OTP, pengujian email, atau menghindari spam. Gunakan seperlunya dan jangan untuk akun yang tidak boleh hilang."],
+           ["2. Kuota Harian", "Setiap pengguna mendapat kuota 25 email per hari (15 dari halaman utama dan 10 dari generator). Kuota direset otomatis pukul 00.00 sesuai waktu perangkat Anda. Dilarang mencoba melewati batas kuota."],
+           ["3. Masa Aktif & Ketersediaan", "Masa aktif email berbeda tiap penyedia (sekitar 1 sampai 24 jam) dan bisa berubah tanpa pemberitahuan. Kami bergantung pada API pihak ketiga, jadi layanan tidak dijamin selalu tersedia. Jika penyedia down atau memblokir IP Anda, kami tidak bertanggung jawab."],
+           ["4. Larangan", "Anda dilarang menggunakan layanan ini untuk aktivitas ilegal, penipuan, phishing, pengiriman spam, pembuatan email massal otomatis (bot), atau penyalahgunaan sistem penyedia API."],
+           ["5. Batasan Tanggung Jawab", "Pengembang (BlugeddMC) tidak bertanggung jawab atas kerugian atau kehilangan data, termasuk email yang kedaluwarsa, akibat penggunaan aplikasi ini. Syarat ini dapat diperbarui sewaktu-waktu; dengan tetap menggunakan layanan, Anda menyetujui perubahannya."]]
+        ]
+      },
+      en: {
+        privacy: [
+          "GedMail respects your privacy. This website runs in your browser and does not ask for an account, name, or password.",
+          [["1. Data on Your Device", "The email addresses you create, access tokens, history, daily quota, and settings (language, theme, sound) are stored in your own browser's localStorage. This data is not sent to our server and disappears if you clear your browser data."],
+           ["2. Anonymous Statistics", "We use Firebase Realtime Database only to count visitors, users, and emails created. Only total numbers are stored, never message contents, email addresses, or your personal data."],
+           ["3. Message Security", "Incoming emails are public. Anyone who knows your temporary address can open its inbox. Do not use GedMail for sensitive information or important accounts such as banking."],
+           ["4. Third Parties", "Addresses and messages are handled by third-party temporary email providers (Guerrilla Mail, Mail.tm, Mail.gw, and 1secmail). The site loads fonts from Google Fonts. Please review each party's privacy policy."],
+           ["5. Deletion & Your Control", "Temporary emails are deleted automatically by the provider once they expire. You can also delete an address, a single history entry, or all history at any time. Browser notifications are optional and only active if you allow them."]]
+        ],
+        terms: [
+          "By using GedMail, you agree to the following terms and conditions:",
+          [["1. Fair Use", "This service is free for quick sign-ups, OTP verification, email testing, or avoiding spam. Use it as needed and not for accounts you cannot afford to lose."],
+           ["2. Daily Quota", "Each user gets a quota of 25 emails per day (15 from the main page and 10 from the generator). The quota resets automatically at 00:00 according to your device's time. Trying to bypass the quota is prohibited."],
+           ["3. Lifetime & Availability", "Email lifetime differs per provider (roughly 1 to 24 hours) and may change without notice. We depend on third-party APIs, so the service is not guaranteed to be always available. If a provider is down or blocks your IP, we are not responsible."],
+           ["4. Prohibited Use", "You may not use this service for illegal activity, fraud, phishing, sending spam, automated bulk email creation (bots), or abusing the API providers' systems."],
+           ["5. Limitation of Liability", "The developer (BlugeddMC) is not liable for any loss or data loss, including expired emails, resulting from the use of this app. These terms may be updated at any time; by continuing to use the service you accept the changes."]]
+        ]
+      }
+    };
+    let openPolicyType = null;
 
-    linkTerms.addEventListener('click', () => {
-      policyTitle.textContent = i18n[currentLang].termsOfService;
-      policyBody.innerHTML = `<p>Dengan menggunakan GedMail, Anda menyetujui syarat dan ketentuan berikut:</p><h4>1. Penggunaan yang Wajar</h4><p>Layanan ini disediakan gratis untuk tujuan pendaftaran singkat, verifikasi OTP, atau menghindari spam. Anda dilarang menggunakan layanan ini untuk aktivitas ilegal, penipuan, atau penyalahgunaan sistem penyedia API.</p><h4>2. Ketersediaan Layanan</h4><p>Kami bergantung pada API pihak ketiga. GedMail tidak memberikan jaminan bahwa layanan akan selalu tersedia 100%. Jika penyedia server down atau memblokir IP Anda, kami tidak bertanggung jawab.</p><h4>3. Batasan Tanggung Jawab</h4><p>Pengembang (BlugeddMC) tidak bertanggung jawab atas kerugian atau kehilangan data yang timbul akibat penggunaan aplikasi ini. Gunakan dengan risiko Anda sendiri.</p>`;
-      openModal('policyOverlay');
-    });
+    function renderPolicy() {
+      if (!openPolicyType) return;
+      const t = i18n[currentLang];
+      const [intro, sections] = POLICY_TEXT[currentLang][openPolicyType];
+      policyTitle.textContent = openPolicyType === 'privacy' ? t.privacyPolicy : t.termsOfService;
+      policyBody.innerHTML = `<p>${intro}</p>` + sections.map(([h, b]) => `<h4>${h}</h4><p>${b}</p>`).join('');
+    }
 
-    btnClosePolicy.addEventListener('click', () => closeModal('policyOverlay'));
-    policyOverlay.addEventListener('click', (e) => { if (e.target === policyOverlay) closeModal('policyOverlay'); });
+    linkPrivacy.addEventListener('click', () => { openPolicyType = 'privacy'; renderPolicy(); openModal('policyOverlay'); });
+    linkTerms.addEventListener('click', () => { openPolicyType = 'terms'; renderPolicy(); openModal('policyOverlay'); });
+
+    btnClosePolicy.addEventListener('click', () => { openPolicyType = null; closeModal('policyOverlay'); });
+    policyOverlay.addEventListener('click', (e) => { if (e.target === policyOverlay) { openPolicyType = null; closeModal('policyOverlay'); } });
 
     // ============================================================
     // EVENT LISTENERS & KEYBOARD SHORTCUTS

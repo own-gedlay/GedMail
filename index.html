@@ -1,0 +1,2007 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GedMail — Email Sementara</title>
+  
+  <!-- Firebase SDK (Realtime Database versi Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  
+  <!-- Sentry Error Tracking -->
+  <script src="https://browser.sentry-cdn.com/7.100.0/bundle.min.js" crossorigin="anonymous"></script>
+
+  <style>
+    /* ===== CLAY SOFT RESET & FONTS ===== */
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
+
+    :root {
+      --bg: #f4ede6; 
+      --surface: #ffffff; 
+      --surface-2: #fdfaf7; 
+      --text: #352a26;
+      --text-muted: #87776f; 
+      
+      --primary: #b79ce8; 
+      --primary-grad: linear-gradient(135deg, #a88ce6 0%, #c9a8f5 100%);
+      --primary-dark: #9a7ad4;
+      --border: #e8ddd6; 
+      
+      --shadow-clay: 0 16px 40px rgba(160, 130, 110, 0.12), inset 0 2px 4px rgba(255, 255, 255, 0.9), inset 0 -3px 6px rgba(160, 130, 110, 0.05);
+      --shadow-btn: 0 8px 20px rgba(168, 140, 230, 0.35), inset 0 2px 4px rgba(255, 255, 255, 0.4);
+      --shadow-inset: inset 0 2px 6px rgba(160, 130, 110, 0.08);
+      
+      --radius-lg: 32px; 
+      --radius-md: 20px; 
+      --radius-sm: 14px;
+      --skeleton-bg: #e8ddd6; 
+      --skeleton-highlight: #f7f1eb; 
+      --title-grad: linear-gradient(135deg, #4a90e2 0%, #9a7ad4 100%);
+      --nav-bg: rgba(255, 255, 255, 0.85);
+    }
+
+    body[data-theme="dark"] {
+      --bg: #0f1115; 
+      --surface: #1c1f26; 
+      --surface-2: #252932; 
+      --text: #e2e8f0;
+      --text-muted: #94a3b8; 
+      --border: #2e3440; 
+      
+      --primary-grad: linear-gradient(135deg, #8b6ec2 0%, #a788e0 100%);
+      
+      --shadow-clay: 0 16px 40px rgba(0, 0, 0, 0.4), inset 0 2px 4px rgba(255, 255, 255, 0.05), inset 0 -3px 6px rgba(0, 0, 0, 0.3);
+      --shadow-btn: 0 8px 20px rgba(139, 110, 194, 0.3), inset 0 2px 4px rgba(255, 255, 255, 0.1);
+      --shadow-inset: inset 0 2px 6px rgba(0, 0, 0, 0.3);
+      
+      --skeleton-bg: #252932; 
+      --skeleton-highlight: #2e3440;
+      --title-grad: linear-gradient(135deg, #64b5f6 0%, #a788e0 100%);
+      --nav-bg: rgba(28, 31, 38, 0.85);
+    }
+
+    body[data-theme="dark"] .tag { background: #252932; color: #e2e8f0; border-color: #2e3440; }
+    body[data-theme="dark"] .logo-g { background: #e2e8f0; color: #1c1f26; }
+    body[data-theme="dark"] #qrCanvas { background: #fff; padding: 12px; border-radius: 12px; }
+
+    body.modal-open { overflow: hidden; }
+
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Quicksand', system-ui, sans-serif; 
+      background-color: var(--bg);
+      background-image: radial-gradient(var(--border) 1px, transparent 1px); 
+      background-size: 32px 32px;
+      color: var(--text); 
+      min-height: 100vh; 
+      line-height: 1.6; 
+      overflow-x: hidden; 
+      transition: background-color 0.4s, color 0.4s;
+      padding-bottom: 110px;
+    }
+
+    /* Animasi Latar Belakang Cahaya */
+    .bg-blob {
+      position: fixed; border-radius: 50%; filter: blur(80px); z-index: -1; opacity: 0.5;
+      animation: floatBlob 10s infinite alternate ease-in-out; pointer-events: none;
+    }
+    .blob-1 { top: -10%; left: -10%; width: 50vw; height: 50vw; background: rgba(183, 156, 232, 0.3); }
+    .blob-2 { bottom: 10%; right: -10%; width: 40vw; height: 40vw; background: rgba(100, 181, 246, 0.2); animation-delay: -5s; }
+    body[data-theme="dark"] .blob-1 { background: rgba(139, 110, 194, 0.15); }
+    body[data-theme="dark"] .blob-2 { background: rgba(100, 181, 246, 0.1); }
+    
+    @keyframes floatBlob {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(30px, 50px) scale(1.1); }
+    }
+
+    .app-container { max-width: 720px; margin: 0 auto; padding: 24px 20px 60px; display: flex; flex-direction: column; gap: 24px; position: relative; z-index: 1; }
+
+    /* ===== TOP CONTROL BUTTONS ===== */
+    .top-controls { display: flex; justify-content: flex-end; align-items: center; gap: 8px; width: 100%; margin-bottom: 18px; }
+    .theme-btn-icon, .lang-btn-icon, .sound-btn-icon {
+      width: 36px; height: 36px; border-radius: 50%;
+      background: var(--surface); border: 1px solid var(--border); color: var(--text);
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer; box-shadow: var(--shadow-clay); transition: all 0.3s;
+      font-family: inherit; font-weight: 800; font-size: 0.75rem;
+    }
+    .theme-btn-icon:hover, .lang-btn-icon:hover, .sound-btn-icon:hover { transform: scale(1.1); }
+    .theme-btn-icon svg, .sound-btn-icon svg { width: 16px; height: 16px; }
+
+    /* ===== BOTTOM NAVIGATION BAR ===== */
+    .bottom-nav {
+      position: fixed; bottom: 24px; left: 50%;
+      transform: translateX(-50%) translateY(150px);
+      width: calc(100% - 40px); max-width: 400px; height: 72px;
+      background: var(--nav-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+      border-radius: 40px; border: 1px solid rgba(255,255,255,0.1);
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.1); z-index: 90;
+      transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+    .bottom-nav.show { transform: translateX(-50%) translateY(0); }
+    .bottom-nav::before {
+      content: ''; position: absolute; top: -15px; left: 50%;
+      transform: translateX(-50%); width: 76px; height: 76px;
+      background: var(--nav-bg); border-radius: 50%; z-index: -1;
+      transition: background-color 0.4s;
+    }
+
+    .nav-btn {
+      background: transparent; border: none; color: var(--text-muted); cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      width: 50px; height: 50px; border-radius: 50%; transition: all 0.3s;
+    }
+    .nav-btn svg { width: 24px; height: 24px; transition: stroke 0.3s, transform 0.3s; }
+    .nav-btn:hover { color: var(--text); transform: scale(1.1); }
+    
+    .nav-btn.center-btn {
+      width: 66px; height: 66px; background: var(--primary-grad); color: #fff;
+      transform: translateY(-24px); box-shadow: var(--shadow-btn);
+      border: 4px solid var(--bg);
+    }
+    .nav-btn.center-btn svg { width: 30px; height: 30px; stroke-width: 2.5; }
+    .nav-btn.center-btn:hover { transform: translateY(-26px) scale(1.05); }
+    
+    .nav-btn.active { color: var(--primary); }
+    .nav-btn.active::after {
+      content: ''; width: 5px; height: 5px; background: var(--primary);
+      border-radius: 50%; position: absolute; bottom: 6px;
+      animation: popIn 0.3s ease;
+    }
+    @keyframes popIn { 0% { transform: scale(0); } 100% { transform: scale(1); } }
+
+    /* ===== VIEW PAGES ===== */
+    .page-view { display: none; flex-direction: column; gap: 16px; animation: slideUp 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+    .page-view.active { display: flex; }
+    @keyframes slideUp { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* ===== SHARED UI ===== */
+    .tag { display: inline-flex; align-items: center; gap: 8px; background: #fff; color: #8a6d3b; padding: 8px 18px; border-radius: 30px; font-size: 0.85rem; font-weight: 700; border: 1px solid var(--border); box-shadow: var(--shadow-clay); }
+    .logo-g { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; background: #8a6d3b; color: #fff; border-radius: 50%; font-weight: 900; font-size: 0.8rem; }
+    
+    .badge-row { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 24px; margin-bottom: 8px; }
+    .badge-text { display: inline-flex; align-items: center; gap: 6px; font-size: 0.85rem; font-weight: 700; color: var(--text-muted); }
+    .badge-text svg { width: 16px; height: 16px; stroke-width: 3; color: var(--primary); }
+
+    /* ===== GLOBAL STATS UI ===== */
+    .global-stats { display: flex; gap: 8px; width: 100%; margin-top: 16px; margin-bottom: 8px; }
+    .stat-box {
+      flex: 1 1 0; min-width: 0; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+      padding: 14px 6px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+      box-shadow: var(--shadow-clay); transition: transform 0.3s; text-align: center;
+    }
+    .stat-box:hover { transform: translateY(-3px); }
+    .stat-icon {
+      width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2);
+      display: flex; align-items: center; justify-content: center; margin-bottom: 6px; color: var(--primary);
+    }
+    .stat-icon svg { width: 16px; height: 16px; }
+    .stat-value { font-size: 1.3rem; font-weight: 800; color: var(--text); line-height: 1.1; margin-bottom: 2px; }
+    .stat-label { font-size: 0.65rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.3px; white-space: nowrap; }
+
+    .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: none; border-radius: var(--radius-sm); padding: 16px 24px; font-family: inherit; font-size: 0.95rem; font-weight: 700; cursor: pointer; transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1); text-decoration: none; }
+    .btn svg { width: 18px; height: 18px; }
+    .btn:active { transform: scale(0.95); }
+    .btn:disabled { opacity: 0.6; cursor: not-allowed; filter: grayscale(1); }
+    
+    .btn-primary { background: var(--primary-grad); color: #fff; box-shadow: var(--shadow-btn); }
+    .btn-primary:hover:not(:disabled) { transform: translateY(-2px); box-shadow: 0 12px 24px rgba(168, 140, 230, 0.5); }
+    
+    .btn-outline { background: var(--surface); color: var(--text); border: 1px solid var(--border); box-shadow: var(--shadow-clay); }
+    .btn-outline:hover { background: var(--surface-2); transform: translateY(-2px); }
+    
+    .btn-ghost { background: transparent; color: var(--text-muted); padding: 10px 16px; box-shadow: none; }
+    .btn-ghost:hover { background: rgba(0,0,0,0.03); }
+    
+    .btn-icon { width: 44px; height: 44px; padding: 0; border-radius: 50%; background: var(--surface); border: 1px solid var(--border); color: var(--text); display: flex; align-items: center; justify-content: center; cursor: pointer; box-shadow: var(--shadow-clay); transition: all 0.3s; }
+    .btn-icon:hover { background: var(--surface-2); transform: translateY(-2px) rotate(5deg); }
+    
+    .card { background: var(--surface); border-radius: var(--radius-lg); border: 1px solid var(--border); box-shadow: var(--shadow-clay); padding: 32px 28px; }
+
+    .page-header { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 20px; padding-top: 10px; }
+    .page-header h2 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; font-weight: 400; line-height: 1.1; }
+    .page-header p { font-size: 0.95rem; color: var(--text-muted); margin-top: 4px; font-weight: 500; }
+
+    /* ===== LANDING ===== */
+    #landing { display: flex; flex-direction: column; align-items: center; text-align: center; padding-top: 10px; }
+    
+    .hero-title { 
+      font-family: 'DM Serif Display', serif; font-size: 4rem; line-height: 1.1; margin: 24px 0 16px; letter-spacing: -1.5px;
+      filter: drop-shadow(0 8px 16px rgba(100, 181, 246, 0.2)); display: flex; justify-content: center; flex-wrap: wrap;
+    }
+    .hero-title span { display: inline-block; background: var(--title-grad); -webkit-background-clip: text; -webkit-text-fill-color: transparent; animation: waveAnim 3s ease-in-out infinite; }
+    @keyframes waveAnim { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+    
+    .hero-subtitle { color: var(--text-muted); font-size: 1.05rem; max-width: 460px; margin-bottom: 24px; font-weight: 500; }
+    
+    .create-box { width: 100%; text-align: left; margin-top: 16px; position: relative; }
+    .create-box h3 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; font-weight: 400; margin-bottom: 4px; }
+    .create-box p { color: var(--text-muted); font-size: 0.95rem; margin-bottom: 20px; }
+    
+    .input-group { display: flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-md); overflow: hidden; transition: all 0.3s; margin-bottom: 16px; box-shadow: var(--shadow-inset); }
+    .input-group:focus-within { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(183, 156, 232, 0.2), var(--shadow-inset); }
+    .input-group input { flex: 1; border: none; background: transparent; padding: 18px 20px; font-family: inherit; font-size: 1.05rem; font-weight: 600; color: var(--text); outline: none; min-width: 0; }
+    .input-group input::placeholder { color: #c4b5ad; font-weight: 500; }
+    .input-suffix { display: flex; align-items: center; padding: 0 20px; background: var(--surface); color: var(--text-muted); font-weight: 700; font-size: 0.95rem; border-left: 1px solid var(--border); user-select: none; }
+    
+    .action-row { display: flex; gap: 12px; margin-top: 20px; }
+    .action-row .btn { flex: 1; }
+
+    .main-quota-line {
+      font-size: 0.85rem; color: var(--text-muted); margin-top: 14px; text-align: center;
+      font-weight: 700; padding: 10px 14px; background: var(--surface-2); border-radius: 12px;
+      border: 1px dashed var(--border); transition: all 0.3s;
+    }
+    .main-quota-line strong { color: var(--primary); font-weight: 800; }
+    .main-quota-line.exhausted { color: #c62828; border-color: #ffcdd2; background: #fff5f5; }
+    body[data-theme="dark"] .main-quota-line.exhausted { color: #ef9a9a; border-color: #5c1f1f; background: #2a1515; }
+
+    /* ===== DASHBOARD ===== */
+    #dashboard { display: none; flex-direction: column; gap: 20px; }
+    #dashboard.active { display: flex; }
+    
+    .dash-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+    .dash-header h2 { font-family: 'DM Serif Display', serif; font-size: 2.2rem; font-weight: 400; }
+    
+    /* STATUS INDICATOR */
+    .status-indicator { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #94a3b8; margin-left: 8px; transition: background-color 0.3s; }
+    .status-indicator.online { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
+    .status-indicator.offline { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.5); }
+
+    .status-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-top: -8px; padding-left: 6px; }
+    .status-line .status-indicator { margin-left: 0; flex-shrink: 0; }
+    .status-line .sep { opacity: 0.5; }
+    .expiry-text { font-variant-numeric: tabular-nums; }
+    .expiry-text.soon { color: #f59e0b; }
+    .expiry-text.gone { color: #ef4444; }
+    .history-expiry { font-size: 0.72rem; color: var(--text-muted); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .history-expiry.soon { color: #f59e0b; }
+    .history-expiry.gone { color: #ef4444; }
+    .email-box { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 14px 16px; flex-wrap: nowrap; box-shadow: var(--shadow-clay); position: relative; overflow: hidden; }
+    .email-box::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--primary-grad); }
+    .email-box code {
+      flex: 1; min-width: 0; font-family: 'Quicksand', monospace; font-size: 0.88rem; font-weight: 700;
+      letter-spacing: -0.2px; color: var(--text); white-space: nowrap; overflow-x: auto; overflow-y: hidden;
+      -webkit-overflow-scrolling: touch; scrollbar-width: none; -ms-overflow-style: none; padding-left: 4px;
+    }
+    .email-box code::-webkit-scrollbar { display: none; height: 0; }
+    .email-box .btn-icon { flex-shrink: 0; width: 40px; height: 40px; }
+    
+    .dash-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .dash-actions .btn { width: 100%; font-size: 0.85rem; padding: 14px 10px; box-shadow: var(--shadow-clay); }
+    
+    .divider { height: 1px; background: var(--border); margin: 12px 0; border: none; border-top: 2px dashed var(--border); opacity: 0.5; }
+    
+    .inbox-header { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+    .inbox-header h3 { font-size: 1.1rem; font-weight: 800; }
+    
+    .inbox-empty { text-align: center; padding: 60px 20px; color: var(--text-muted); background: var(--surface); border-radius: var(--radius-lg); border: 1px dashed var(--border); }
+    .inbox-empty svg { width: 56px; height: 56px; margin-bottom: 16px; opacity: 0.3; color: var(--primary); }
+    
+    .message-list { list-style: none; display: flex; flex-direction: column; gap: 12px; margin-top: 12px; }
+    .message-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md); padding: 18px 20px; cursor: pointer; transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); box-shadow: var(--shadow-clay); position: relative; overflow: hidden; }
+    .message-item:hover { background: var(--surface-2); border-color: var(--primary); transform: translateY(-4px) scale(1.01); z-index: 10; }
+    .message-item::after { content: ''; position: absolute; top: 0; right: 0; width: 40px; height: 40px; background: linear-gradient(225deg, rgba(183,156,232,0.1) 0%, transparent 50%); border-radius: 0 0 0 40px; transition: all 0.3s; }
+    .message-item:hover::after { width: 100%; height: 100%; border-radius: 0; background: linear-gradient(135deg, rgba(183,156,232,0.05) 0%, transparent 100%); }
+    
+    .msg-from { font-size: 0.85rem; color: var(--text-muted); font-weight: 700; display: flex; justify-content: space-between; margin-bottom: 4px; }
+    .msg-subject { font-size: 1.05rem; font-weight: 800; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text); }
+    .msg-intro { font-size: 0.9rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 6px; line-height: 1.4; }
+
+    /* ===== OTP BANNER ===== */
+    .otp-banner { 
+      background: linear-gradient(135deg, #fff3d4 0%, #ffe4b5 100%); border: 2px solid #f0c060; border-radius: var(--radius-md); 
+      padding: 20px; margin-bottom: 20px; display: flex; justify-content: space-between; align-items: center; 
+      flex-wrap: wrap; gap: 16px; box-shadow: 0 10px 20px rgba(240, 192, 96, 0.2); animation: popIn 0.4s ease;
+    }
+    body[data-theme="dark"] .otp-banner { background: linear-gradient(135deg, #423319 0%, #5a431d 100%); border-color: #b88828; box-shadow: 0 10px 20px rgba(0,0,0,0.4); }
+    .otp-code { font-family: 'Courier New', monospace; font-size: 2rem; font-weight: 800; letter-spacing: 4px; color: #5c3a00; text-shadow: 0 2px 4px rgba(255,255,255,0.5); }
+    body[data-theme="dark"] .otp-code { color: #ffd166; text-shadow: 0 2px 4px rgba(0,0,0,0.5); }
+    .otp-label { font-size: 0.75rem; font-weight: 800; color: #8c6a1f; text-transform: uppercase; letter-spacing: 1px; margin-bottom: 4px; }
+    body[data-theme="dark"] .otp-label { color: #d4a34b; }
+
+    /* ===== FAQ & INFO ===== */
+    .info-section { width:100%; text-align:left; margin-top: 48px; }
+    .info-section h2 { font-family:'DM Serif Display',serif; font-size:2.2rem; margin:8px 0 32px; }
+    .faq-item { margin-bottom: 28px; border-bottom: 1px solid var(--border); padding-bottom: 20px; }
+    .faq-item h4 { font-size: 1.1rem; margin-bottom: 8px; font-weight: 800; }
+    .faq-item p { color: var(--text-muted); font-size:0.95rem; }
+    
+    /* ===== SOCIAL LINKS ===== */
+    .social-links { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+    .social-card { display: flex; align-items: center; gap: 16px; background: var(--surface); padding: 18px; border-radius: var(--radius-md); border: 1px solid var(--border); text-decoration: none; color: var(--text); transition: all 0.3s; box-shadow: var(--shadow-clay); }
+    .social-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 16px 32px rgba(160, 130, 110, 0.15); }
+    .social-icon { width: 48px; height: 48px; border-radius: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+    .social-icon svg { width: 24px; height: 24px; fill: #fff; }
+    .social-icon.wa { background: linear-gradient(135deg, #25D366 0%, #128C7E 100%); }
+    .social-icon.wa-channel { background: linear-gradient(135deg, #128C7E 0%, #075E54 100%); }
+    .social-icon.tt { background: linear-gradient(135deg, #000000 0%, #333333 100%); }
+    .social-icon.saweria { background: linear-gradient(135deg, #FF8A00 0%, #FF5C00 100%); }
+    body[data-theme="dark"] .social-icon.tt { background: linear-gradient(135deg, #ffffff 0%, #cccccc 100%); color: #000; }
+    body[data-theme="dark"] .social-icon.tt svg { fill: #000; }
+    .social-info { flex: 1; }
+    .social-info h4 { font-size: 1.05rem; font-weight: 800; margin-bottom: 4px; }
+    .social-info p { font-size: 0.85rem; color: var(--text-muted); }
+    .social-btn { padding: 10px 20px; font-size: 0.85rem; border-radius: 12px; font-weight: 800; text-decoration: none; box-shadow: 0 4px 10px rgba(0,0,0,0.05); }
+    .social-btn.wa { background: #e8f5e9; color: #2e7d32; }
+    .social-btn.wa-channel { background: #e0f2f1; color: #00695c; }
+    .social-btn.tt { background: #f5f5f5; color: #000; }
+    .social-btn.saweria { background: #fff3e0; color: #e65100; }
+    body[data-theme="dark"] .social-btn.wa { background: #1b5e20; color: #a5d6a7; }
+    body[data-theme="dark"] .social-btn.wa-channel { background: #004d40; color: #80cbc4; }
+    body[data-theme="dark"] .social-btn.tt { background: #333; color: #fff; }
+    body[data-theme="dark"] .social-btn.saweria { background: #4a2200; color: #ffb74d; }
+
+    /* ===== TRUST & POLICY ===== */
+    .trust-section { text-align: center; margin-top: 48px; padding: 32px 20px; border-top: 1px dashed var(--border); }
+    .trust-section p { font-size: 0.9rem; color: var(--text-muted); margin-bottom: 16px; line-height: 1.7; }
+    .trust-links { display: flex; justify-content: center; gap: 24px; font-size: 0.9rem; font-weight: 800; }
+    .trust-links a { color: var(--text); text-decoration: none; position: relative; }
+    .trust-links a::after { content: ''; position: absolute; width: 100%; transform: scaleX(0); height: 2px; bottom: -2px; left: 0; background: var(--primary); transform-origin: bottom right; transition: transform 0.25s ease-out; }
+    .trust-links a:hover::after { transform: scaleX(1); transform-origin: bottom left; }
+
+    /* ===== SKELETON ===== */
+    .skeleton { background-color: var(--skeleton-bg); border-radius: var(--radius-md); position: relative; overflow: hidden; }
+    .skeleton::after { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: linear-gradient(90deg, transparent, var(--skeleton-highlight), transparent); transform: translateX(-100%); animation: shimmer 1.5s infinite; }
+    @keyframes shimmer { 100% { transform: translateX(100%); } }
+    .skeleton-item { height: 84px; margin-bottom: 12px; }
+    .skeleton-text { height: 18px; margin-bottom: 10px; width: 100%; border-radius: 4px; }
+    .skeleton-body { height: 300px; width: 100%; margin-top: 20px; }
+
+    /* ===== MODALS ===== */
+    .modal-overlay { display: none; position: fixed; inset: 0; background: rgba(35, 25, 20, 0.6); backdrop-filter: blur(8px); z-index: 100; align-items: center; justify-content: center; padding: 20px; opacity: 0; transition: opacity 0.3s; }
+    body[data-theme="dark"] .modal-overlay { background: rgba(0, 0, 0, 0.8); }
+    .modal-overlay.active { display: flex; opacity: 1; }
+    
+    .modal-content { background: var(--surface); border-radius: var(--radius-lg); width: 100%; max-width: 640px; max-height: 85vh; display: flex; flex-direction: column; box-shadow: 0 32px 80px rgba(0,0,0,0.3), inset 0 2px 4px rgba(255,255,255,0.5); border: 1px solid var(--border); animation: modalPop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); transform-origin: center; }
+    @keyframes modalPop { from { opacity: 0; transform: scale(0.9) translateY(20px); } to { opacity: 1; transform: scale(1) translateY(0); } }
+    
+    .modal-header { padding: 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+    .modal-header h3 { font-family: 'DM Serif Display', serif; font-size: 1.4rem; line-height: 1.3; word-break: break-word; }
+    .modal-meta { font-size: 0.85rem; color: var(--text-muted); margin-top: 6px; font-weight: 500; }
+    .modal-body { padding: 24px; overflow-y: auto; flex: 1; font-size: 1rem; }
+    .modal-body iframe { width: 100%; border: 1px solid var(--border); min-height: 300px; border-radius: var(--radius-md); background: #fff; }
+    .modal-body pre { white-space: pre-wrap; word-break: break-word; font-family: 'Quicksand', monospace; font-size: 0.95rem; background: var(--surface-2); padding: 16px; border-radius: var(--radius-md); border: 1px solid var(--border); }
+    .modal-body h4 { margin-top: 20px; margin-bottom: 8px; font-size: 1.1rem; }
+    .modal-body p { margin-bottom: 16px; color: var(--text-muted); line-height: 1.7; }
+
+    /* ===== HISTORY & BULK LISTS ===== */
+    .history-list, .bulk-list { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    .history-item, .bulk-item { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1px solid var(--border); padding: 18px 20px; border-radius: var(--radius-md); box-shadow: var(--shadow-clay); transition: all 0.3s; }
+    .history-item:hover, .bulk-item:hover { transform: translateY(-2px); border-color: var(--primary); }
+    .history-info { display: flex; flex-direction: column; gap: 6px; overflow: hidden; flex: 1; }
+    .history-email { font-weight: 800; font-size: 1.05rem; word-break: break-all; }
+    .history-provider { font-size: 0.75rem; color: var(--text-muted); font-weight: 800; text-transform: uppercase; letter-spacing: 0.5px; }
+    .history-status { font-size: 0.75rem; font-weight: 800; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+    .status-active { background: #e8f5e9; color: #2e7d32; }
+    .status-expired { background: #ffebee; color: #c62828; }
+    body[data-theme="dark"] .status-active { background: #1b5e20; color: #a5d6a7; }
+    body[data-theme="dark"] .status-expired { background: #b71c1c; color: #ef9a9a; }
+    .history-actions { display: flex; align-items: center; gap: 8px; margin-left: 12px; }
+
+    /* ===== CUSTOM INPUT MODAL ===== */
+    .input-modal-body { padding: 24px; display: flex; flex-direction: column; gap: 20px; }
+    .input-modal-body input {
+      width: 100%; padding: 16px 20px; border-radius: var(--radius-md); border: 1px solid var(--border); background: var(--surface-2); color: var(--text);
+      font-family: inherit; font-size: 1.05rem; font-weight: 600; outline: none; box-shadow: var(--shadow-inset); transition: all 0.3s;
+    }
+    .input-modal-body input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(183, 156, 232, 0.2), var(--shadow-inset); }
+    .input-modal-actions { display: flex; justify-content: flex-end; gap: 12px; margin-top: 8px; }
+    
+    /* ===== BULK HEADER ===== */
+    .bulk-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 24px; padding: 20px; background: var(--surface); border-radius: var(--radius-md); border: 2px dashed var(--border); box-shadow: var(--shadow-clay); }
+    .bulk-limit { font-size: 0.9rem; font-weight: 800; color: var(--text-muted); }
+
+    /* ===== TOAST & SPINNER ===== */
+    .toast { position: fixed; bottom: 110px; left: 50%; transform: translateX(-50%) translateY(20px); background: var(--text); color: var(--surface); padding: 14px 28px; border-radius: 30px; font-size: 0.95rem; font-weight: 800; opacity: 0; transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275); z-index: 200; pointer-events: none; text-align: center; max-width: 90vw; box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    
+    .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.8s linear infinite; }
+    body[data-theme="dark"] .spinner { border-color: rgba(0,0,0,0.3); border-top-color: #121212; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ===== RESPONSIVE ===== */
+    @media (max-width: 480px) {
+      .hero-title { font-size: 3rem; }
+      .app-container { padding: 24px 16px 40px; }
+      .card { padding: 24px 20px; }
+      .dash-actions { grid-template-columns: 1fr; }
+      .action-row { flex-direction: column; }
+      .input-group input { padding: 16px; }
+      .input-suffix { padding: 0 16px; font-size: 0.85rem; }
+      .badge-row { gap: 10px; }
+      .history-item, .bulk-item { flex-direction: column; align-items: flex-start; gap: 16px; }
+      .history-actions { width: 100%; justify-content: space-between; margin-left: 0; }
+      .bulk-item .btn { width: 100%; }
+      .otp-banner { flex-direction: column; align-items: flex-start; }
+      .otp-banner .btn { width: 100%; }
+      .social-card { flex-direction: column; align-items: flex-start; }
+      .social-btn { width: 100%; text-align: center; margin-top: 8px; }
+      .page-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+      .dash-header { flex-direction: column; align-items: flex-start; gap: 12px; }
+      
+      .email-box code { font-size: 0.8rem; }
+      .email-box { padding: 12px 14px; gap: 8px; }
+      .email-box .btn-icon { width: 36px; height: 36px; }
+      .email-box .btn-icon svg { width: 17px; height: 17px; }
+      
+      .stat-value { font-size: 1.1rem; }
+      .stat-label { font-size: 0.55rem; }
+      .stat-icon { width: 28px; height: 28px; }
+      .stat-icon svg { width: 14px; height: 14px; }
+      .stat-box { padding: 12px 4px; }
+    }
+
+    .footer-credit { text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 32px; font-weight: 500; }
+    .footer-credit strong { color: var(--text); font-weight: 800; }
+  </style>
+  <!-- QR Code Library -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
+</head>
+<body data-theme="light">
+
+  <div class="bg-blob blob-1"></div>
+  <div class="bg-blob blob-2"></div>
+  <div id="parallaxBg"></div>
+
+  <div class="app-container">
+    
+    <!-- ===== VIEW 1: MAIN (Landing + Dashboard) ===== -->
+    <div id="view-main" class="page-view active">
+      <!-- LANDING -->
+      <section id="landing">
+        <div class="top-controls" id="landingTopControls">
+          <!-- Tombol dikelola via JS -->
+        </div>
+
+        <span class="tag">
+          <div class="logo-g">G</div>
+          <span data-i18n="tagline">Email Sementara, Tanpa Ribet</span>
+        </span>
+        
+        <h1 class="hero-title" id="heroTitle">GedMail</h1>
+        
+        <p class="hero-subtitle" data-i18n="heroSubtitle">
+          Untuk pendaftaran, email uji, dan semua jalan memutar kecil internet. 
+          Ambil kotak masuk sekali pakai. Biarkan satu tidur siang yang sebenarnya.
+        </p>
+
+        <div class="badge-row">
+          <span class="badge-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="badgeFree">Gratis untuk digunakan</span></span>
+          <span class="badge-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="badgeNoReg">Tidak ada pendaftaran</span></span>
+          <span class="badge-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="badgeOS">Sumber terbuka</span></span>
+        </div>
+
+        <!-- GLOBAL STATS (FIREBASE REALTIME) -->
+        <div class="global-stats">
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+            <div class="stat-value" id="statVisitors">0</div>
+            <div class="stat-label" data-i18n="statVisitors">Pengunjung</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </div>
+            <div class="stat-value" id="statUsers">0</div>
+            <div class="stat-label" data-i18n="statUsers">Pengguna</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            </div>
+            <div class="stat-value" id="statEmails">0</div>
+            <div class="stat-label" data-i18n="statEmails">Email Dibuat</div>
+          </div>
+        </div>
+
+        <div class="card create-box" style="margin-top: 16px;">
+          <h3 data-i18n="createTitle">Apa yang akan kita sebut Anda?</h3>
+          <p data-i18n="createSubtitle">Pilih nama, atau biarkan dadu memutuskan.</p>
+
+          <div class="input-group">
+            <input type="text" id="usernameInput" placeholder="air-kitten" autocomplete="off" spellcheck="false">
+            <span class="input-suffix" id="domainSuffix">@auto</span>
+          </div>
+
+          <div class="action-row">
+            <button id="btnRandom" class="btn btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span data-i18n="btnRandomName">Nama acak</span>
+            </button>
+            <button id="btnCreate" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span data-i18n="btnOpenInbox">Kotak masuk terbuka</span>
+            </button>
+          </div>
+
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 20px; text-align: center; font-weight: 600;" data-i18n="noPassword">
+            Tidak ada password yang diperlukan. Email dihapus otomatis.
+          </p>
+
+          <p id="mainQuotaText" class="main-quota-line">
+            Sisa kuota: <strong>15</strong>/15 email per 24 jam
+          </p>
+        </div>
+
+        <!-- Info Section (Scrollable Text) -->
+        <div class="info-section">
+          <span style="font-family:'DM Serif Display',serif; font-style:italic; color:var(--text-muted);" data-i18n="shortVersion">versi pendek</span>
+          <h2 data-i18n="howItWorksTitle">Pilih. Terima. Poof.</h2>
+          <div style="display:flex; flex-direction:column; gap:28px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--primary);">01</span>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </div>
+              <h4 style="margin:12px 0 8px; font-weight:800; font-size:1.15rem;" data-i18n="step1Title">Pilih nama. Kau masuk.</h4>
+              <p style="color:var(--text-muted); font-size:1rem;" data-i18n="step1Desc">Pilih nama atau hasilkan satu. Buka kotak masuk Anda dan mulai menerima email, tanpa akun.</p>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--primary);">02</span>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </div>
+              <h4 style="margin:12px 0 8px; font-weight:800; font-size:1.15rem;" data-i18n="step2Title">Kami mengawasi surat itu.</h4>
+              <p style="color:var(--text-muted); font-size:1rem;" data-i18n="step2Desc">Kotak masuk Anda memeriksa pesan baru secara otomatis. Anda dapat menyegarkan kapan pun Anda perlu.</p>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--primary);">03</span>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </div>
+              <h4 style="margin:12px 0 8px; font-weight:800; font-size:1.15rem;" data-i18n="step3Title">Di sini hari ini. Pergi dalam 3 hari.</h4>
+              <p style="color:var(--text-muted); font-size:1rem;" data-i18n="step3Desc">Email dihapus secara otomatis setelah tiga hari. Bahkan anak kucing kita suka melakukan perjalanan cahaya.</p>
+            </div>
+          </div>
+
+          <hr style="border: none; border-top: 2px dashed var(--border); margin: 40px 0;">
+
+          <span style="font-family:'DM Serif Display',serif; font-style:italic; color:var(--text-muted);" data-i18n="realTimeInbox">memberikan inbox yang nyata dan real time</span>
+          <h2 data-i18n="forTempMail">Untuk email sementara.</h2>
+          
+          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top: 20px;">
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> <span data-i18n="useQuick">Pendaftar cepat</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="useVerify">Verifikasi email</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> <span data-i18n="useSpam">Menjaga keluar spam</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg> <span data-i18n="useTest">Menguji aplikasi Anda</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> <span data-i18n="useNewsletter">Mencoba newsletter</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> <span data-i18n="useOffer">Satu kali penawaran</span></span>
+          </div>
+
+          <hr style="border: none; border-top: 2px dashed var(--border); margin: 40px 0;">
+          
+          <div class="faq-item">
+            <h4 data-i18n="faq1Q">Apakah itu benar-benar gratis?</h4>
+            <p data-i18n="faq1A">Yap. Tidak ada pendaftaran, tidak ada langganan. Hanya kotak masuk open-source gratis untuk petualangan internet kecil Anda.</p>
+          </div>
+          <div class="faq-item">
+            <h4 data-i18n="faq2Q">Berapa lama email tinggal?</h4>
+            <p data-i18n="faq2A">Email secara otomatis dihapus setelah 3 hari. Simpan apa pun yang Anda butuhkan sebelum berakhir.</p>
+          </div>
+          <div class="faq-item" style="border:none;">
+            <h4 data-i18n="faq3Q">Untuk apa saya menggunakannya?</h4>
+            <p data-i18n="faq3A">Gunakan untuk email sementara yang berisiko rendah. Siapa pun yang tahu alamat dapat membuka kotak masuknya, jadi simpan pesan sensitif di email pribadi Anda.</p>
+          </div>
+        </div>
+
+        <!-- Social Links (Dev) -->
+        <div style="width: 100%; text-align: left; margin-top: 32px;">
+          <h3 style="font-family:'DM Serif Display',serif; font-size:1.8rem; font-weight:400; margin-bottom: 20px;" data-i18n="contactDev">Hubungi Developer</h3>
+          <div class="social-links">
+            <a href="https://wa.me/message/6283178421064?text=Halo+ka,+Apakah+masih+ready+App+Premium+nya" target="_blank" class="social-card">
+              <div class="social-icon wa"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></div>
+              <div class="social-info"><h4 data-i18n="chatOwner">Chat Owner</h4><p data-i18n="chatOwnerDesc">Tanya produk atau kerja sama langsung dengan owner</p></div>
+              <span class="social-btn wa" data-i18n="btnChat">Chat</span>
+            </a>
+            <a href="https://whatsapp.com/channel/0029Vb9nnKOEgGfRWlHgx91B" target="_blank" class="social-card">
+              <div class="social-icon wa-channel"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></div>
+              <div class="social-info"><h4 data-i18n="joinChannel">Gabung Saluran WhatsApp</h4><p data-i18n="joinChannelDesc">Info stok baru, promo, dan pengumuman toko</p></div>
+              <span class="social-btn wa-channel" data-i18n="btnJoin">Gabung</span>
+            </a>
+            <a href="https://saweria.co/BlugeddV2" target="_blank" class="social-card">
+              <div class="social-icon saweria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+                  <line x1="6" y1="1" x2="6" y2="4"></line>
+                  <line x1="10" y1="1" x2="10" y2="4"></line>
+                  <line x1="14" y1="1" x2="14" y2="4"></line>
+                </svg>
+              </div>
+              <div class="social-info"><h4 data-i18n="treatAdmin">Traktir Admin Kopi</h4><p data-i18n="treatAdminDesc">Dukung GedMail biar tetap hidup dan update</p></div>
+              <span class="social-btn saweria" data-i18n="btnTreat">Traktir</span>
+            </a>
+            <a href="https://tiktok.com/@yt.blugedd" target="_blank" class="social-card">
+              <div class="social-icon tt"><svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></div>
+              <div class="social-info"><h4 data-i18n="followTiktok">Ikuti Akun TikTok Kami</h4><p data-i18n="followTiktokDesc">Konten, promo, dan info terbaru dari GedMail</p></div>
+              <span class="social-btn tt" data-i18n="btnFollow">Ikuti</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Trust & Policy -->
+        <div class="trust-section">
+          <p data-i18n="trustDesc">GedMail dibuat untuk membantu Anda melewati jalan memutar internet dengan aman dan privat. Kami tidak menyimpan riwayat percakapan Anda di server kami.</p>
+          <div class="trust-links">
+            <a id="linkPrivacy" data-i18n="privacyPolicy">Kebijakan Privasi</a>
+            <a id="linkTerms" data-i18n="termsOfService">Syarat Layanan</a>
+          </div>
+        </div>
+
+        <div class="footer-credit">
+          <span data-i18n="developedBy">Dikembangkan oleh</span> <strong>BlugeddMC</strong> · GedMail &copy; 2025
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard">
+        <div class="dash-header">
+          <div>
+            <h2 data-i18n="inboxTitle">Kotak Masuk</h2>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;" id="dashboardHeaderActions">
+            <button id="btnBack" class="btn btn-ghost" style="font-weight: 800; padding: 10px 16px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span data-i18n="btnBack">Kembali</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="email-box">
+          <code id="currentEmail">—</code>
+          <button id="btnCopy" class="btn-icon" title="Salin alamat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button id="btnQR" class="btn-icon" title="Tampilkan QR Code">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </button>
+        </div>
+
+        <div class="status-line">
+          <span id="providerStatus" class="status-indicator" title="Provider Status"></span>
+          <span id="statusText">—</span>
+          <span class="sep">·</span>
+          <span id="dashExpiry" class="expiry-text" data-expires="0"></span>
+        </div>
+
+        <div class="dash-actions">
+          <button id="btnRandomAddr" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span data-i18n="btnRandomAddr">Alamat acak</span>
+          </button>
+          <button id="btnCustomAddr" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            <span data-i18n="btnCustomAddr">Alamat khusus</span>
+          </button>
+          <button id="btnReuse" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span data-i18n="btnReuse">Gunakan kembali</span>
+          </button>
+          <button id="btnDeleteAddr" class="btn btn-outline" style="color:#d9534f;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span data-i18n="btnDeleteAddr">Hapus alamat</span>
+          </button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="inbox-header">
+          <h3 data-i18n="messagesTitle">Pesan</h3>
+          <button id="btnRefresh" class="btn-icon" title="Segarkan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+        <div id="inboxContainer"></div>
+      </section>
+    </div>
+
+    <!-- ===== VIEW 2: HISTORY ===== -->
+    <div id="view-history" class="page-view">
+      <div class="page-header">
+        <div>
+          <h2 data-i18n="historyTitle">Riwayat Email</h2>
+          <p data-i18n="historySubtitle">Daftar email yang pernah kamu buat</p>
+        </div>
+        <button id="btnClearHistory" class="btn btn-outline" style="color:#d9534f; padding: 10px 16px; font-size: 0.85rem; border-radius: 12px; border-color: #ffcdd2;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span data-i18n="btnDeleteAll">Hapus Semua</span>
+        </button>
+      </div>
+      <ul id="historyList" class="history-list"></ul>
+    </div>
+
+    <!-- ===== VIEW 3: BULK ===== -->
+    <div id="view-bulk" class="page-view">
+      <div class="page-header">
+        <div>
+          <h2 data-i18n="bulkTitle">Buat 5 Email</h2>
+          <p data-i18n="bulkSubtitle">Generate email sekaligus</p>
+        </div>
+        <button id="btnClearBulk" class="btn btn-outline" style="color:#d9534f; padding: 10px 16px; font-size: 0.85rem; border-radius: 12px; border-color: #ffcdd2;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span data-i18n="btnDeleteAll">Hapus Semua</span>
+        </button>
+      </div>
+      <div class="bulk-header">
+        <span class="bulk-limit" id="bulkLimitText">Sisa kuota: 5 email</span>
+        <button id="btnGenerateBulk" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 12px;">
+          Generate 5 Email
+        </button>
+      </div>
+      <ul id="bulkList" class="bulk-list"></ul>
+    </div>
+
+  </div>
+
+  <!-- ===== THEME TOGGLE BUTTON (Global) ===== -->
+  <button id="themeToggle" class="theme-btn-icon" title="Ganti Tema" style="display: none;">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+  </button>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn" id="navBulk" title="Buat 5 Email">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+    </button>
+    <button class="nav-btn center-btn" id="navCenter" title="Buat Email Baru">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+    <button class="nav-btn" id="navHistory" title="Riwayat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    </button>
+  </nav>
+
+  <!-- ===== MESSAGE MODAL ===== -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalSubject">Subjek</h3>
+          <div id="modalMeta" class="modal-meta">Dari — Waktu</div>
+        </div>
+        <button id="btnCloseModal" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== QR MODAL ===== -->
+  <div id="qrOverlay" class="modal-overlay">
+    <div class="modal-content" style="max-width: 400px; text-align: center;">
+      <div class="modal-header">
+        <div>
+          <h3>QR Code</h3>
+          <div class="modal-meta">Scan untuk menyalin alamat</div>
+        </div>
+        <button id="btnCloseQR" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="display: flex; justify-content: center; align-items: center; padding: 40px;">
+        <div id="qrCanvas" style="padding: 16px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== CUSTOM INPUT MODAL ===== -->
+  <div id="inputOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 data-i18n="modalCustomAddrTitle">Ubah Alamat Email</h3>
+          <div class="modal-meta" data-i18n="modalCustomAddrDesc">Masukkan nama email baru</div>
+        </div>
+        <button id="btnCloseInput" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="input-modal-body">
+        <input type="text" id="customNameInput" placeholder="Ketik nama email..." autocomplete="off">
+        <div class="input-modal-actions">
+          <button id="btnCancelInput" class="btn btn-ghost" style="font-weight:800;" data-i18n="btnCancel">Batal</button>
+          <button id="btnSaveInput" class="btn btn-primary" style="padding: 12px 24px;" data-i18n="btnSave">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== POLICY / TERMS MODAL ===== -->
+  <div id="policyOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 id="policyTitle">Kebijakan Privasi</h3>
+          <div class="modal-meta" data-i18n="lastUpdated">Terakhir diperbarui: Hari ini</div>
+        </div>
+        <button id="btnClosePolicy" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="policyBody" class="modal-body">
+        <!-- Konten diisi via JS -->
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script>
+    // ============================================================
+    // SENTRY TELEMETRY (Ganti DSN dengan milik lo)
+    // ============================================================
+    try {
+      Sentry.init({
+        dsn: "https://dummy@o0.ingest.sentry.io/0", // Ganti dengan DSN asli lo
+        tracesSampleRate: 0.1,
+        ignoreErrors: ["ResizeObserver loop limit exceeded"]
+      });
+    } catch(e) { console.warn("Sentry not initialized: Invalid DSN"); }
+
+    // ============================================================
+    // I18N TRANSLATIONS
+    // ============================================================
+    const i18n = {
+      id: {
+        tagline: "Email Sementara, Tanpa Ribet",
+        heroSubtitle: "Untuk pendaftaran, email uji, dan semua jalan memutar kecil internet. Ambil kotak masuk sekali pakai. Biarkan satu tidur siang yang sebenarnya.",
+        badgeFree: "Gratis untuk digunakan", badgeNoReg: "Tidak ada pendaftaran", badgeOS: "Sumber terbuka",
+        statVisitors: "Pengunjung", statUsers: "Pengguna", statEmails: "Email Dibuat",
+        createTitle: "Apa yang akan kita sebut Anda?", createSubtitle: "Pilih nama, atau biarkan dadu memutuskan.",
+        btnRandomName: "Nama acak", btnOpenInbox: "Kotak masuk terbuka", noPassword: "Tidak ada password yang diperlukan. Email dihapus otomatis.",
+        shortVersion: "versi pendek", howItWorksTitle: "Pilih. Terima. Poof.",
+        step1Title: "Pilih nama. Kau masuk.", step1Desc: "Pilih nama atau hasilkan satu. Buka kotak masuk Anda dan mulai menerima email, tanpa akun.",
+        step2Title: "Kami mengawasi surat itu.", step2Desc: "Kotak masuk Anda memeriksa pesan baru secara otomatis. Anda dapat menyegarkan kapan pun Anda perlu.",
+        step3Title: "Di sini hari ini. Pergi dalam 3 hari.", step3Desc: "Email dihapus secara otomatis setelah tiga hari. Bahkan anak kucing kita suka melakukan perjalanan cahaya.",
+        realTimeInbox: "memberikan inbox yang nyata dan real time", forTempMail: "Untuk email sementara.",
+        useQuick: "Pendaftar cepat", useVerify: "Verifikasi email", useSpam: "Menjaga keluar spam", useTest: "Menguji aplikasi Anda", useNewsletter: "Mencoba newsletter", useOffer: "Satu kali penawaran",
+        faq1Q: "Apakah itu benar-benar gratis?", faq1A: "Yap. Tidak ada pendaftaran, tidak ada langganan. Hanya kotak masuk open-source gratis untuk petualangan internet kecil Anda.",
+        faq2Q: "Berapa lama email tinggal?", faq2A: "Email secara otomatis dihapus setelah 3 hari. Simpan apa pun yang Anda butuhkan sebelum berakhir.",
+        faq3Q: "Untuk apa saya menggunakannya?", faq3A: "Gunakan untuk email sementara yang berisiko rendah. Siapa pun yang tahu alamat dapat membuka kotak masuknya, jadi simpan pesan sensitif di email pribadi Anda.",
+        contactDev: "Hubungi Developer", chatOwner: "Chat Owner", chatOwnerDesc: "Tanya produk atau kerja sama langsung dengan owner", btnChat: "Chat",
+        joinChannel: "Gabung Saluran WhatsApp", joinChannelDesc: "Info stok baru, promo, dan pengumuman toko", btnJoin: "Gabung",
+        treatAdmin: "Traktir Admin Kopi", treatAdminDesc: "Dukung GedMail biar tetap hidup dan update", btnTreat: "Traktir",
+        followTiktok: "Ikuti Akun TikTok Kami", followTiktokDesc: "Konten, promo, dan info terbaru dari GedMail", btnFollow: "Ikuti",
+        trustDesc: "GedMail dibuat untuk membantu Anda melewati jalan memutar internet dengan aman dan privat. Kami tidak menyimpan riwayat percakapan Anda di server kami.",
+        privacyPolicy: "Kebijakan Privasi", termsOfService: "Syarat Layanan", developedBy: "Dikembangkan oleh",
+        inboxTitle: "Kotak Masuk", btnBack: "Kembali", btnRandomAddr: "Alamat acak", btnCustomAddr: "Alamat khusus", btnReuse: "Gunakan kembali", btnDeleteAddr: "Hapus alamat", messagesTitle: "Pesan",
+        historyTitle: "Riwayat Email", historySubtitle: "Daftar email yang pernah kamu buat", btnDeleteAll: "Hapus Semua",
+        bulkTitle: "Buat 5 Email", bulkSubtitle: "Generate email sekaligus",
+        modalCustomAddrTitle: "Ubah Alamat Email", modalCustomAddrDesc: "Masukkan nama email baru", btnCancel: "Batal", btnSave: "Simpan", lastUpdated: "Terakhir diperbarui: Hari ini",
+        noMessages: "Belum ada pesan", noMessagesDesc: "Pesan baru akan langsung muncul di sini begitu tiba.",
+        emptyHistory: "Belum ada riwayat email.", emptyBulk: "Belum ada email yang di-generate.",
+        active: "Aktif", expired: "Kedaluwarsa", open: "Buka", delete: "Hapus", copy: "Salin",
+        toastCopied: "Alamat disalin!", toastClipboardCleared: "Clipboard dibersihkan demi keamanan.", toastOtpCopied: "Kode OTP disalin!",
+        toastErrorProvider: "Semua server gagal. Coba lagi nanti.", toastSuccess: "Berhasil via", toastQuotaExhausted: "Kuota habis. Cooldown 24 jam dimulai.",
+        expiresIn: "Kedaluwarsa dalam", expiredLabel: "Kedaluwarsa", toastSessionDeleted: "Sesi dihapus", toastRestored: "Sesi dipulihkan!", toastInvalidName: "Nama tidak valid"
+      },
+      en: {
+        tagline: "Temporary Email, No Hassle",
+        heroSubtitle: "For sign-ups, test emails, and all the little detours of the internet. Grab a disposable inbox. Let one actual nap happen.",
+        badgeFree: "Free to use", badgeNoReg: "No registration", badgeOS: "Open source",
+        statVisitors: "Visitors", statUsers: "Users", statEmails: "Emails Created",
+        createTitle: "What shall we call you?", createSubtitle: "Pick a name, or let the dice decide.",
+        btnRandomName: "Random name", btnOpenInbox: "Open inbox", noPassword: "No password required. Emails are deleted automatically.",
+        shortVersion: "short version", howItWorksTitle: "Pick. Receive. Poof.",
+        step1Title: "Pick a name. You're in.", step1Desc: "Choose a name or generate one. Open your inbox and start receiving emails, no account needed.",
+        step2Title: "We watch the mail.", step2Desc: "Your inbox checks for new messages automatically. You can refresh whenever you need to.",
+        step3Title: "Here today. Gone in 3 days.", step3Desc: "Emails are deleted automatically after three days. Even our kittens like a little light travel.",
+        realTimeInbox: "providing real and real-time inboxes", forTempMail: "For temporary emails.",
+        useQuick: "Quick sign-ups", useVerify: "Email verification", useSpam: "Keep spam out", useTest: "Test your app", useNewsletter: "Try newsletters", useOffer: "One-time offers",
+        faq1Q: "Is it really free?", faq1A: "Yep. No sign-ups, no subscriptions. Just a free open-source inbox for your little internet adventures.",
+        faq2Q: "How long do emails stay?", faq2A: "Emails are automatically deleted after 3 days. Save anything you need before it's gone.",
+        faq3Q: "What do I use it for?", faq3A: "Use it for low-risk temporary emails. Anyone who knows the address can open the inbox, so keep sensitive messages in your personal email.",
+        contactDev: "Contact Developer", chatOwner: "Chat Owner", chatOwnerDesc: "Ask about products or collaborate directly with the owner", btnChat: "Chat",
+        joinChannel: "Join WhatsApp Channel", joinChannelDesc: "New stock info, promos, and store announcements", btnJoin: "Join",
+        treatAdmin: "Buy Admin a Coffee", treatAdminDesc: "Support GedMail to keep it alive and updated", btnTreat: "Treat",
+        followTiktok: "Follow our TikTok", followTiktokDesc: "Content, promos, and the latest info from GedMail", btnFollow: "Follow",
+        trustDesc: "GedMail is built to help you navigate internet detours safely and privately. We do not store your conversation history on our servers.",
+        privacyPolicy: "Privacy Policy", termsOfService: "Terms of Service", developedBy: "Developed by",
+        inboxTitle: "Inbox", btnBack: "Back", btnRandomAddr: "Random address", btnCustomAddr: "Custom address", btnReuse: "Reuse", btnDeleteAddr: "Delete address", messagesTitle: "Messages",
+        historyTitle: "Email History", historySubtitle: "List of emails you've created", btnDeleteAll: "Delete All",
+        bulkTitle: "Create 5 Emails", bulkSubtitle: "Generate emails at once",
+        modalCustomAddrTitle: "Change Email Address", modalCustomAddrDesc: "Enter a new email name", btnCancel: "Cancel", btnSave: "Save", lastUpdated: "Last updated: Today",
+        noMessages: "No messages yet", noMessagesDesc: "New messages will appear here as soon as they arrive.",
+        emptyHistory: "No email history yet.", emptyBulk: "No generated emails yet.",
+        active: "Active", expired: "Expired", open: "Open", delete: "Delete", copy: "Copy",
+        toastCopied: "Address copied!", toastClipboardCleared: "Clipboard cleared for security.", toastOtpCopied: "OTP code copied!",
+        toastErrorProvider: "All servers failed. Try again later.", toastSuccess: "Success via", toastQuotaExhausted: "Quota exhausted. 24h cooldown started.",
+        expiresIn: "Expires in", expiredLabel: "Expired", toastSessionDeleted: "Session deleted", toastRestored: "Session restored!", toastInvalidName: "Invalid name"
+      }
+    };
+
+    let currentLang = localStorage.getItem('gedmail-lang') || (navigator.language.startsWith('en') ? 'en' : 'id');
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('gedmail-lang', lang);
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang] && i18n[lang][key]) {
+          if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
+            el.placeholder = i18n[lang][key];
+          } else {
+            el.textContent = i18n[lang][key];
+          }
+        }
+      });
+      updateMainQuotaUI();
+      updateBulkUIState();
+      if (state.address) showDashboard(); else showLanding();
+    }
+
+    // ============================================================
+    // FIREBASE KONFIGURASI & STATS
+    // ============================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAMi9yos7vWNbn7crqSbUM3zXfvHD5eDBY",
+      authDomain: "gedmail-6afec.firebaseapp.com",
+      projectId: "gedmail-6afec",
+      storageBucket: "gedmail-6afec.firebasestorage.app",
+      messagingSenderId: "991397026888",
+      appId: "1:991397026888:web:c4479fd9bb9d0c24e34c7d",
+      measurementId: "G-5F70ZVG4EY",
+      databaseURL: "https://gedmail-6afec-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
+
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const statsRef = db.ref('stats');
+
+    function initFirebaseStats() {
+      if (!sessionStorage.getItem('gedmail_visited')) {
+        statsRef.child('visitors').transaction((currentCount) => (currentCount || 0) + 1)
+          .then(() => sessionStorage.setItem('gedmail_visited', 'true'))
+          .catch(err => console.error("Gagal update visitor:", err));
+      }
+
+      statsRef.on('value', (snapshot) => {
+        const data = snapshot.val() || { visitors: 0, users: 0, emails: 0 };
+        document.getElementById('statVisitors').textContent = (data.visitors || 0).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US');
+        document.getElementById('statUsers').textContent = (data.users || 0).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US');
+        document.getElementById('statEmails').textContent = (data.emails || 0).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US');
+      }, (error) => console.error("Gagal memuat stats:", error));
+    }
+
+    function incrementUserCount() {
+      statsRef.child('users').transaction((c) => (c || 0) + 1).catch(console.error);
+    }
+
+    function incrementEmailCount(amount = 1) {
+      statsRef.child('emails').transaction((c) => (c || 0) + amount).catch(console.error);
+    }
+
+    function markActiveUser() {
+      if (!sessionStorage.getItem('gedmail_user_counted')) {
+        incrementUserCount();
+        sessionStorage.setItem('gedmail_user_counted', 'true');
+      }
+    }
+
+    // ============================================================
+    // PROVIDER ADAPTERS
+    // ============================================================
+    const guerrillaProvider = {
+      name: 'Guerrilla Mail', domain: 'sharklasers.com', ttl: 60 * 60 * 1000,
+      async create(username) {
+        const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=get_email_address&email_user=${encodeURIComponent(username)}&site=sharklasers.com&lang=en`);
+        if (!res.ok) throw new Error('Gagal terhubung');
+        const data = await res.json();
+        if (!data.email_addr || data.email_addr === 'false') throw new Error('Alamat ditolak');
+        return { token: data.sid_token, address: data.email_addr };
+      },
+      async getMessages(token) {
+        const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=check_email&seq=9999&sid_token=${token}`);
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        return (data.list || []).map(item => ({ id: item.mail_id, from: item.mail_from, subject: item.mail_subject, intro: item.mail_excerpt, createdAt: item.mail_timestamp * 1000 }));
+      },
+      async getMessageDetail(token, id) {
+        const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=fetch_email&email_id=${id}&sid_token=${token}`);
+        if (!res.ok) throw new Error('Gagal memuat isi');
+        const data = await res.json();
+        return { subject: data.mail_subject, from: data.mail_from, createdAt: data.mail_timestamp * 1000, html: data.mail_body, text: data.mail_body.replace(/<[^>]*>?/gm, '') };
+      },
+      async delete(token) { await fetch(`https://api.guerrillamail.com/ajax.php?f=forget_me&sid_token=${token}`); }
+    };
+
+    const mailTmProvider = {
+      name: 'Mail.tm', domain: 'mail.tm', ttl: 24 * 60 * 60 * 1000,
+      async create(username) {
+        const password = Math.random().toString(36).slice(-10) + 'A1!';
+        const address = `${username}@mail.tm`;
+        const resCreate = await fetch('https://api.mail.tm/accounts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
+        if (!resCreate.ok) throw new Error('Email sudah dipakai/ditolak');
+        const account = await resCreate.json();
+        const resToken = await fetch('https://api.mail.tm/token', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
+        if (!resToken.ok) throw new Error('Gagal mendapat token');
+        const tokenData = await resToken.json();
+        return { token: tokenData.token, address, accountId: account.id };
+      },
+      async getMessages(token) {
+        const res = await fetch('https://api.mail.tm/messages', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime() }));
+      },
+      async getMessageDetail(token, id) {
+        const res = await fetch(`https://api.mail.tm/messages/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Gagal memuat isi');
+        const data = await res.json();
+        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '' };
+      },
+      async delete(token, accountId) {
+        if(accountId) await fetch(`https://api.mail.tm/accounts/${accountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      }
+    };
+
+    const mailGwProvider = {
+      name: 'Mail.gw', domain: 'mail.gw', ttl: 24 * 60 * 60 * 1000,
+      async create(username) {
+        const password = Math.random().toString(36).slice(-10) + 'A1!';
+        const address = `${username}@mail.gw`;
+        const resCreate = await fetch('https://api.mail.gw/accounts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
+        if (!resCreate.ok) throw new Error('Email sudah dipakai/ditolak');
+        const account = await resCreate.json();
+        const resToken = await fetch('https://api.mail.gw/token', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
+        if (!resToken.ok) throw new Error('Gagal mendapat token');
+        const tokenData = await resToken.json();
+        return { token: tokenData.token, address, accountId: account.id };
+      },
+      async getMessages(token) {
+        const res = await fetch('https://api.mail.gw/messages', { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime() }));
+      },
+      async getMessageDetail(token, id) {
+        const res = await fetch(`https://api.mail.gw/messages/${id}`, { headers: { Authorization: `Bearer ${token}` } });
+        if (!res.ok) throw new Error('Gagal memuat isi');
+        const data = await res.json();
+        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '' };
+      },
+      async delete(token, accountId) {
+        if(accountId) await fetch(`https://api.mail.gw/accounts/${accountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      }
+    };
+
+    const secMailProvider = {
+      name: '1secmail', domain: '1secmail.com', ttl: 24 * 60 * 60 * 1000,
+      async create(username) {
+        const res = await fetch('https://www.1secmail.com/api/v1/?action=genRandomMailbox&count=1');
+        if (!res.ok) throw new Error('Gagal terhubung');
+        const data = await res.json();
+        if (!data || data.length === 0) throw new Error('Alamat ditolak');
+        const address = data[0];
+        return { token: address, address };
+      },
+      async getMessages(token) {
+        const [login, domain] = token.split('@');
+        const res = await fetch(`https://www.1secmail.com/api/v1/?action=getMessages&login=${login}&domain=${domain}`);
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        return (data || []).map(item => ({ id: item.id, from: item.from, subject: item.subject, intro: item.subject, createdAt: new Date(item.date).getTime() }));
+      },
+      async getMessageDetail(token, id) {
+        const [login, domain] = token.split('@');
+        const res = await fetch(`https://www.1secmail.com/api/v1/?action=readMessage&login=${login}&domain=${domain}&id=${id}`);
+        if (!res.ok) throw new Error('Gagal memuat isi');
+        const data = await res.json();
+        return { subject: data.subject, from: data.from, createdAt: new Date(data.date).getTime(), html: data.htmlBody || '', text: data.textBody || '' };
+      },
+      async delete(token) { return; }
+    };
+
+    const providers = [mailTmProvider, mailGwProvider, guerrillaProvider, secMailProvider];
+
+    // ============================================================
+    // STATE & DOM
+    // ============================================================
+    const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+    const MAIN_QUOTA = 15;
+    const BULK_QUOTA = 5;
+
+    const state = {
+      activeProvider: null, token: null, address: null, accountId: null,
+      messages: [], pollTimer: null, isCreating: false, history: [],
+      bulkEmails: [], 
+      bulkCount: parseInt(localStorage.getItem('gedmail-bulk-count') || '0'), 
+      bulkCooldownEnd: parseInt(localStorage.getItem('gedmail-bulk-cooldown') || '0'),
+      mainCount: parseInt(localStorage.getItem('gedmail-main-count') || '0'),
+      mainCooldownEnd: parseInt(localStorage.getItem('gedmail-main-cooldown') || '0'),
+      notifiedIds: new Set(),
+      messageCache: {},
+      audioCtx: null,
+      soundEnabled: localStorage.getItem('gedmail-sound') !== 'off'
+    };
+
+    if (Date.now() > state.mainCooldownEnd && state.mainCount >= MAIN_QUOTA) {
+      state.mainCount = 0;
+      localStorage.setItem('gedmail-main-count', '0');
+    }
+    if (Date.now() > state.bulkCooldownEnd && state.bulkCount >= BULK_QUOTA) {
+      state.bulkCount = 0;
+      localStorage.setItem('gedmail-bulk-count', '0');
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    const landing = $('landing'); const dashboard = $('dashboard');
+    const viewMain = $('view-main'); const viewHistory = $('view-history'); const viewBulk = $('view-bulk');
+    const bottomNav = $('bottomNav');
+    
+    const usernameInput = $('usernameInput'); const domainSuffix = $('domainSuffix');
+    const btnRandom = $('btnRandom'); const btnCreate = $('btnCreate');
+    const currentEmail = $('currentEmail'); const btnCopy = $('btnCopy');
+    const btnQR = $('btnQR'); const btnBack = $('btnBack'); const btnRandomAddr = $('btnRandomAddr');
+    const btnCustomAddr = $('btnCustomAddr'); const btnReuse = $('btnReuse');
+    const btnDeleteAddr = $('btnDeleteAddr'); const btnRefresh = $('btnRefresh');
+    const inboxContainer = $('inboxContainer'); const modalOverlay = $('modalOverlay');
+    const modalSubject = $('modalSubject'); const modalMeta = $('modalMeta');
+    const modalBody = $('modalBody'); const btnCloseModal = $('btnCloseModal');
+    const toastEl = $('toast'); const themeToggle = $('themeToggle');
+    const themeIcon = $('themeIcon');
+    const providerStatus = $('providerStatus');
+    
+    const mainQuotaText = $('mainQuotaText');
+    
+    const qrOverlay = $('qrOverlay'); const btnCloseQR = $('btnCloseQR'); const qrCanvas = $('qrCanvas');
+    const navBulk = $('navBulk'); const navCenter = $('navCenter'); const navHistory = $('navHistory');
+    const historyList = $('historyList'); const btnClearHistory = $('btnClearHistory');
+    const inputOverlay = $('inputOverlay'); const customNameInput = $('customNameInput'); const btnCloseInput = $('btnCloseInput'); const btnCancelInput = $('btnCancelInput'); const btnSaveInput = $('btnSaveInput');
+    const bulkList = $('bulkList'); const btnGenerateBulk = $('btnGenerateBulk'); const bulkLimitText = $('bulkLimitText'); const btnClearBulk = $('btnClearBulk');
+    
+    const linkPrivacy = $('linkPrivacy'); const linkTerms = $('linkTerms');
+    const policyOverlay = $('policyOverlay'); const btnClosePolicy = $('btnClosePolicy');
+    const policyTitle = $('policyTitle'); const policyBody = $('policyBody');
+
+    const landingTopControls = $('landingTopControls');
+    const dashboardHeaderActions = $('dashboardHeaderActions');
+
+    // ============================================================
+    // EXPIRY (REAL TIME) & LAST EMAIL
+    // ============================================================
+    let usernameTouched = false;
+
+    function formatRemaining(ms) {
+      const t = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(t / 86400);
+      const h = Math.floor((t % 86400) / 3600);
+      const m = Math.floor((t % 3600) / 60);
+      const s = t % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return (d > 0 ? d + 'h ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+
+    function getExpiryOf(address) {
+      const h = state.history.find(x => x.address === address);
+      return h ? h.expiresAt : 0;
+    }
+
+    function tickExpiry() {
+      document.querySelectorAll('[data-expires]').forEach(el => {
+        const exp = parseInt(el.getAttribute('data-expires') || '0');
+        if (!exp) { el.textContent = ''; return; }
+        const rem = exp - Date.now();
+        const t = i18n[currentLang];
+        el.classList.toggle('gone', rem <= 0);
+        el.classList.toggle('soon', rem > 0 && rem < 10 * 60 * 1000);
+        el.textContent = rem <= 0 ? t.expiredLabel : `${t.expiresIn} ${formatRemaining(rem)}`;
+      });
+    }
+    setInterval(tickExpiry, 1000);
+
+    function setLastAddress(address) {
+      if (address) localStorage.setItem('gedmail-last', address); else localStorage.removeItem('gedmail-last');
+    }
+
+    function findLastActiveHistory() {
+      const last = localStorage.getItem('gedmail-last');
+      let item = last ? state.history.find(h => h.address === last) : null;
+      if (!item || Date.now() > item.expiresAt) {
+        item = state.history.find(h => Date.now() <= h.expiresAt) || null;
+      }
+      return item;
+    }
+
+    // ============================================================
+    // AUDIO NOTIFICATION
+    // ============================================================
+    function playNotificationSound() {
+      if (!state.soundEnabled) return;
+      try {
+        if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = state.audioCtx.createOscillator();
+        const gainNode = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, state.audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, state.audioCtx.currentTime + 0.15);
+        gainNode.gain.setValueAtTime(0.1, state.audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, state.audioCtx.currentTime + 0.2);
+        osc.connect(gainNode);
+        gainNode.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + 0.2);
+      } catch(e) { console.warn("Audio error:", e); }
+    }
+
+    // ============================================================
+    // CLIPBOARD SECURITY (AUTO CLEAR)
+    // ============================================================
+    function copyToClipboard(text, successMsgKey) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(i18n[currentLang][successMsgKey]);
+        setTimeout(() => {
+          navigator.clipboard.writeText('').then(() => {
+            console.log("Clipboard cleared.");
+          }).catch(() => {});
+        }, 60000);
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(i18n[currentLang][successMsgKey]);
+      });
+    }
+
+    // ============================================================
+    // UI / MODAL / NAVIGATION HELPERS
+    // ============================================================
+    function openModal(id) { document.getElementById(id).classList.add('active'); document.body.classList.add('modal-open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.classList.remove('modal-open'); }
+    function closeAllModals() { document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('active')); document.body.classList.remove('modal-open'); }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), 4000);
+    }
+
+    function updateProviderStatus(isOnline) {
+      if (!providerStatus) return;
+      providerStatus.className = `status-indicator ${isOnline ? 'online' : 'offline'}`;
+      providerStatus.title = isOnline ? `Online: ${state.activeProvider?.name}` : `Offline: ${state.activeProvider?.name || 'Unknown'}`;
+      const st = $('statusText');
+      if (st) st.textContent = `${isOnline ? 'Online' : 'Offline'} · ${state.activeProvider?.name || ''}`;
+    }
+
+    // ============================================================
+    // THEME & LANG & SOUND TOGGLES
+    // ============================================================
+    const sunIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+    const moonIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+    const soundOnIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`;
+    const soundOffIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
+
+    function initTheme() {
+      const saved = localStorage.getItem('gedmail-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.body.setAttribute('data-theme', theme);
+      themeIcon.innerHTML = theme === 'dark' ? sunIcon : moonIcon;
+      
+      // Auto-sync if no manual override
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        if (!localStorage.getItem('gedmail-theme')) {
+          const newTheme = e.matches ? 'dark' : 'light';
+          document.body.setAttribute('data-theme', newTheme);
+          themeIcon.innerHTML = newTheme === 'dark' ? sunIcon : moonIcon;
+        }
+      });
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const current = document.body.getAttribute('data-theme');
+      const next = current === 'light' ? 'dark' : 'light';
+      document.body.setAttribute('data-theme', next);
+      themeIcon.innerHTML = next === 'dark' ? sunIcon : moonIcon;
+      localStorage.setItem('gedmail-theme', next);
+    });
+
+    // Build Controls
+    const langToggle = document.createElement('button');
+    langToggle.className = 'lang-btn-icon';
+    langToggle.textContent = currentLang.toUpperCase();
+    langToggle.title = "Switch Language";
+    langToggle.addEventListener('click', () => {
+      applyLanguage(currentLang === 'id' ? 'en' : 'id');
+      langToggle.textContent = currentLang.toUpperCase();
+    });
+
+    const soundToggle = document.createElement('button');
+    soundToggle.className = 'sound-btn-icon';
+    soundToggle.innerHTML = state.soundEnabled ? soundOnIcon : soundOffIcon;
+    soundToggle.title = "Toggle Notification Sound";
+    soundToggle.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      localStorage.setItem('gedmail-sound', state.soundEnabled ? 'on' : 'off');
+      soundToggle.innerHTML = state.soundEnabled ? soundOnIcon : soundOffIcon;
+    });
+
+    function updateThemeTogglePosition() {
+      themeToggle.style.display = 'flex';
+      const controls = viewHistory.classList.contains('active') || viewBulk.classList.contains('active') ? null : (landing.style.display === 'none' ? dashboardHeaderActions : landingTopControls);
+      
+      if (!controls) {
+        themeToggle.style.display = 'none';
+        langToggle.style.display = 'none';
+        soundToggle.style.display = 'none';
+        return;
+      }
+
+      controls.appendChild(langToggle);
+      controls.appendChild(soundToggle);
+      controls.appendChild(themeToggle);
+      
+      if (landing.style.display === 'none') {
+        themeToggle.classList.remove('theme-btn-icon'); themeToggle.classList.add('btn-icon');
+        themeToggle.style.boxShadow = 'none'; themeToggle.style.border = 'none'; themeToggle.style.background = 'transparent';
+        themeToggle.style.width = '36px'; themeToggle.style.height = '36px'; themeToggle.style.marginLeft = '4px';
+        langToggle.style.display = 'none'; soundToggle.style.display = 'none'; // keep minimal in dashboard header
+      } else {
+        themeToggle.classList.remove('btn-icon'); themeToggle.classList.add('theme-btn-icon');
+        themeToggle.style.boxShadow = ''; themeToggle.style.border = ''; themeToggle.style.background = '';
+        themeToggle.style.width = ''; themeToggle.style.height = ''; themeToggle.style.marginLeft = '';
+        langToggle.style.display = 'flex'; soundToggle.style.display = 'flex';
+      }
+    }
+
+    // ============================================================
+    // HELPER
+    // ============================================================
+    function randomString(len = 8) {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function formatTime(timestamp) {
+      if (!timestamp) return '';
+      const d = new Date(timestamp);
+      return d.toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function setupWaveAnimation() {
+      const titleEl = document.getElementById('heroTitle');
+      if (!titleEl) return;
+      const text = titleEl.textContent.trim();
+      titleEl.innerHTML = '';
+      text.split('').forEach((char, index) => {
+        const span = document.createElement('span');
+        span.textContent = char;
+        span.style.animationDelay = `${index * 0.1}s`;
+        titleEl.appendChild(span);
+      });
+    }
+
+    // ============================================================
+    // BROWSER NOTIFICATIONS
+    // ============================================================
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) return;
+      if (Notification.permission !== "granted" && Notification.permission !== "denied") Notification.requestPermission();
+    }
+
+    function sendNotification(title, body) {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "granted" && document.hidden) {
+        new Notification(title, { body: body, icon: 'https://cdn-icons-png.flaticon.com/512/561/561127.png' });
+      }
+    }
+
+    // ============================================================
+    // MAIN QUOTA UI
+    // ============================================================
+    let mainTimerInterval = null;
+    function updateMainQuotaUI() {
+      if (mainTimerInterval) { clearInterval(mainTimerInterval); mainTimerInterval = null; }
+      if (!mainQuotaText) return;
+      const now = Date.now();
+      if (now < state.mainCooldownEnd) {
+        btnCreate.disabled = true;
+        mainQuotaText.classList.add('exhausted');
+        const tick = () => {
+          const rem = state.mainCooldownEnd - Date.now();
+          if (rem <= 0) {
+            state.mainCooldownEnd = 0; state.mainCount = 0;
+            localStorage.setItem('gedmail-main-cooldown', '0'); localStorage.setItem('gedmail-main-count', '0');
+            updateMainQuotaUI(); return;
+          }
+          const h = Math.floor(rem / 3600000); const m = Math.floor((rem % 3600000) / 60000); const s = Math.floor((rem % 60000) / 1000);
+          mainQuotaText.innerHTML = currentLang === 'id' ? `Kuota habis. Tunggu <strong>${h}j ${m}m ${s}s</strong>` : `Quota exhausted. Wait <strong>${h}h ${m}m ${s}s</strong>`;
+        };
+        tick(); mainTimerInterval = setInterval(tick, 1000);
+      } else if (state.mainCount >= MAIN_QUOTA) {
+        state.mainCooldownEnd = Date.now() + COOLDOWN_MS;
+        localStorage.setItem('gedmail-main-cooldown', state.mainCooldownEnd);
+        updateMainQuotaUI();
+      } else {
+        btnCreate.disabled = false;
+        mainQuotaText.classList.remove('exhausted');
+        mainQuotaText.innerHTML = currentLang === 'id' ? `Sisa kuota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} email per 24 jam` : `Remaining quota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} emails per 24h`;
+      }
+    }
+
+    // ============================================================
+    // QR CODE
+    // ============================================================
+    btnQR.addEventListener('click', () => {
+      if (!state.address) return;
+      qrCanvas.innerHTML = ''; 
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(state.address);
+        qr.make();
+        qrCanvas.innerHTML = qr.createImgTag(8, 4);
+        openModal('qrOverlay');
+      } catch (err) { showToast('Failed to generate QR Code.'); }
+    });
+    btnCloseQR.addEventListener('click', () => closeModal('qrOverlay'));
+    qrOverlay.addEventListener('click', (e) => { if (e.target === qrOverlay) closeModal('qrOverlay'); });
+
+    // ============================================================
+    // NAVIGATION
+    // ============================================================
+    function updateNavVisibility() {
+      if (viewMain.classList.contains('active') && landing.style.display !== 'none') bottomNav.classList.remove('show');
+      else bottomNav.classList.add('show');
+    }
+
+    function switchView(viewName) {
+      viewMain.classList.remove('active'); viewHistory.classList.remove('active'); viewBulk.classList.remove('active');
+      navCenter.classList.remove('active'); navHistory.classList.remove('active'); navBulk.classList.remove('active');
+
+      if (viewName === 'main') {
+        viewMain.classList.add('active'); navCenter.classList.add('active');
+        if (state.address) showDashboard(); else showLanding();
+      } else if (viewName === 'history') {
+        viewHistory.classList.add('active'); navHistory.classList.add('active'); renderHistory();
+      } else if (viewName === 'bulk') {
+        viewBulk.classList.add('active'); navBulk.classList.add('active'); renderBulk();
+      }
+      updateNavVisibility(); updateThemeTogglePosition();
+    }
+
+    function showLanding() {
+      landing.style.display = 'flex'; dashboard.classList.remove('active');
+      stopPolling(); state.messages = [];
+      domainSuffix.textContent = '@auto';
+      usernameInput.value = 'ged-' + randomString(6); usernameTouched = false;
+      updateMainQuotaUI(); updateNavVisibility(); updateThemeTogglePosition();
+    }
+
+    function showDashboard() {
+      landing.style.display = 'none'; dashboard.classList.add('active');
+      currentEmail.textContent = state.address; currentEmail.scrollLeft = 0;
+      $('dashExpiry').setAttribute('data-expires', getExpiryOf(state.address));
+      $('statusText').textContent = `${state.activeProvider ? state.activeProvider.name : ''}`;
+      tickExpiry();
+      setLastAddress(state.address);
+      state.messages = state.messageCache[state.address] ? [...state.messageCache[state.address]] : [];
+      renderMessages();
+      startPolling(); fetchMessages();
+      requestNotificationPermission(); 
+      updateNavVisibility(); updateThemeTogglePosition();
+    }
+
+    navCenter.addEventListener('click', () => switchView('main'));
+    navHistory.addEventListener('click', () => switchView('history'));
+    navBulk.addEventListener('click', () => switchView('bulk'));
+
+    // ============================================================
+    // HISTORY
+    // ============================================================
+    function loadHistory() {
+      try { state.history = JSON.parse(localStorage.getItem('gedmail-history') || '[]'); } catch { state.history = []; }
+    }
+
+    function saveToHistory(provider, address, token, accountId) {
+      state.history = state.history.filter(h => h.address !== address);
+      if (state.history.length >= 50) state.history.pop();
+      state.history.unshift({ providerName: provider.name, address, token, accountId, expiresAt: Date.now() + provider.ttl });
+      localStorage.setItem('gedmail-history', JSON.stringify(state.history));
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (state.history.length === 0) {
+        historyList.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding:40px 20px; font-weight:600;">${i18n[currentLang].emptyHistory}</li>`;
+        return;
+      }
+      state.history.forEach((item, index) => {
+        const isExpired = Date.now() > item.expiresAt;
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.innerHTML = `
+          <div class="history-info">
+            <span class="history-email">${escapeHtml(item.address)}</span>
+            <span class="history-provider">${item.providerName}</span>
+            <span class="history-expiry" data-expires="${item.expiresAt}"></span>
+          </div>
+          <div class="history-actions">
+            <span class="history-status ${isExpired ? 'status-expired' : 'status-active'}">${isExpired ? i18n[currentLang].expired : i18n[currentLang].active}</span>
+            ${!isExpired ? `<button class="btn btn-primary" style="padding:8px 16px; font-size:0.8rem; border-radius:10px;" onclick="openFromHistory(${index})">${i18n[currentLang].open}</button>` : ''}
+            <button class="btn btn-outline" style="padding:8px 12px; font-size:0.8rem; border-radius:10px; color:#d9534f; border-color:#ffcdd2;" onclick="removeFromHistory(${index})">${i18n[currentLang].delete}</button>
+          </div>
+        `;
+        historyList.appendChild(li);
+      });
+      tickExpiry();
+    }
+
+    window.openFromHistory = async function(index) {
+      const item = state.history[index];
+      if (!item || Date.now() > item.expiresAt) return;
+      const provider = providers.find(p => p.name === item.providerName);
+      if (!provider) return;
+      state.activeProvider = provider; state.token = item.token; state.address = item.address; state.accountId = item.accountId;
+      state.messages = state.messageCache[item.address] ? [...state.messageCache[item.address]] : [];
+      switchView('main'); showToast(i18n[currentLang].toastRestored);
+    };
+
+    window.removeFromHistory = function(index) {
+      state.history.splice(index, 1);
+      localStorage.setItem('gedmail-history', JSON.stringify(state.history));
+      renderHistory();
+    };
+
+    btnClearHistory.addEventListener('click', () => {
+      if (state.history.length === 0 || !confirm('Hapus semua riwayat?')) return;
+      state.history = []; localStorage.removeItem('gedmail-history'); renderHistory();
+    });
+
+    // ============================================================
+    // BULK
+    // ============================================================
+    let bulkTimerInterval = null;
+    function renderBulk() {
+      bulkList.innerHTML = '';
+      if (state.bulkEmails.length === 0) {
+        bulkList.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding: 40px 20px; font-weight:600;">${i18n[currentLang].emptyBulk}</li>`;
+      } else {
+        state.bulkEmails.forEach((emailObj, index) => {
+          const li = document.createElement('li'); li.className = 'bulk-item';
+          li.innerHTML = `
+            <span class="history-email">${escapeHtml(emailObj.address)}</span>
+            <div class="history-actions">
+              <button class="btn btn-outline" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" onclick="copyBulkEmail('${emailObj.address}')">${i18n[currentLang].copy}</button>
+              <button class="btn btn-primary" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" onclick="openBulkEmail(${index})">${i18n[currentLang].open}</button>
+            </div>
+          `;
+          bulkList.appendChild(li);
+        });
+      }
+      updateBulkUIState();
+    }
+
+    function updateBulkUIState() {
+      if (bulkTimerInterval) { clearInterval(bulkTimerInterval); bulkTimerInterval = null; }
+      const now = Date.now();
+      if (now < state.bulkCooldownEnd) {
+        btnGenerateBulk.disabled = true;
+        const tick = () => {
+          const rem = state.bulkCooldownEnd - Date.now();
+          if (rem <= 0) {
+            state.bulkCooldownEnd = 0; state.bulkCount = 0;
+            localStorage.setItem('gedmail-bulk-cooldown', '0'); localStorage.setItem('gedmail-bulk-count', '0');
+            renderBulk(); return;
+          }
+          const h = Math.floor(rem / 3600000); const m = Math.floor((rem % 3600000) / 60000); const s = Math.floor((rem % 60000) / 1000);
+          btnGenerateBulk.innerHTML = currentLang === 'id' ? `Tunggu ${h}j ${m}m ${s}s` : `Wait ${h}h ${m}m ${s}s`;
+          bulkLimitText.textContent = currentLang === 'id' ? `Kuota habis. Cooldown 24 jam.` : `Quota exhausted. 24h cooldown.`;
+        };
+        tick(); bulkTimerInterval = setInterval(tick, 1000);
+      } else {
+        btnGenerateBulk.disabled = state.bulkCount >= BULK_QUOTA;
+        btnGenerateBulk.innerHTML = 'Generate 5 Email';
+        bulkLimitText.textContent = currentLang === 'id' ? `Sisa kuota: ${BULK_QUOTA - state.bulkCount} email` : `Remaining quota: ${BULK_QUOTA - state.bulkCount} emails`;
+        if (state.bulkCount >= BULK_QUOTA) btnGenerateBulk.innerHTML = 'Kuota Habis';
+      }
+    }
+
+    window.copyBulkEmail = function(email) { copyToClipboard(email, 'toastCopied'); };
+    
+    window.openBulkEmail = function(index) {
+      const item = state.bulkEmails[index];
+      if (!item) return;
+      const provider = providers.find(p => p.name === item.providerName);
+      if (!provider) return;
+      state.activeProvider = provider; state.token = item.token; state.address = item.address; state.accountId = item.accountId;
+      state.messages = state.messageCache[item.address] ? [...state.messageCache[item.address]] : [];
+      switchView('main'); showDashboard();
+    };
+
+    btnClearBulk.addEventListener('click', () => {
+      if (state.bulkEmails.length === 0 || !confirm('Hapus semua daftar?')) return;
+      state.bulkEmails = []; renderBulk();
+    });
+
+    btnGenerateBulk.addEventListener('click', async () => {
+      if (Date.now() < state.bulkCooldownEnd || state.bulkCount >= BULK_QUOTA) return;
+      btnGenerateBulk.disabled = true;
+      btnGenerateBulk.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;"></span> Proses...';
+      
+      let successCount = 0;
+      const remaining = BULK_QUOTA - state.bulkCount;
+      const toCreate = Math.min(5, remaining);
+
+      for (let i = 0; i < toCreate; i++) {
+        const username = `ged-${randomString(6)}`;
+        for (const provider of providers) {
+          try {
+            const account = await provider.create(username);
+            saveToHistory(provider, account.address, account.token, account.accountId);
+            state.bulkEmails.unshift({ address: account.address, token: account.token, accountId: account.accountId || null, providerName: provider.name });
+            successCount++; break;
+          } catch (err) { console.warn(`Bulk create failed: ${provider.name}`); }
+        }
+      }
+
+      state.bulkCount += successCount;
+      if (state.bulkCount >= BULK_QUOTA) {
+        state.bulkCount = BULK_QUOTA; state.bulkCooldownEnd = Date.now() + COOLDOWN_MS;
+        localStorage.setItem('gedmail-bulk-cooldown', state.bulkCooldownEnd);
+        localStorage.setItem('gedmail-bulk-count', state.bulkCount);
+        showToast(i18n[currentLang].toastQuotaExhausted);
+      } else {
+        localStorage.setItem('gedmail-bulk-count', state.bulkCount);
+      }
+
+      if (successCount > 0) { markActiveUser(); incrementEmailCount(successCount); }
+      renderBulk();
+      showToast(successCount > 0 ? `${successCount} email berhasil dibuat!` : i18n[currentLang].toastErrorProvider);
+    });
+
+    // ============================================================
+    // CUSTOM INPUT MODAL
+    // ============================================================
+    let inputModalCallback = null;
+    function showInputModal(currentVal, callback) {
+      customNameInput.value = currentVal; inputModalCallback = callback;
+      openModal('inputOverlay'); setTimeout(() => customNameInput.focus(), 100);
+    }
+    function closeInputModal() { closeModal('inputOverlay'); inputModalCallback = null; }
+
+    btnCloseInput.addEventListener('click', closeInputModal);
+    btnCancelInput.addEventListener('click', closeInputModal);
+    inputOverlay.addEventListener('click', (e) => { if (e.target === inputOverlay) closeInputModal(); });
+    btnSaveInput.addEventListener('click', () => {
+      const val = customNameInput.value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (!val) { showToast(i18n[currentLang].toastInvalidName); return; }
+      if (inputModalCallback) inputModalCallback(val);
+      closeInputModal();
+    });
+    customNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') btnSaveInput.click(); });
+
+    // ============================================================
+    // CORE API & DASHBOARD LOGIC
+    // ============================================================
+    async function fetchMessages() {
+      if (!state.token || !state.activeProvider) return;
+      if (state.messages.length === 0) {
+        let html = '<ul class="message-list">';
+        for (let i = 0; i < 3; i++) html += `<li class="skeleton skeleton-item"></li>`;
+        html += '</ul>'; inboxContainer.innerHTML = html;
+      }
+      
+      try {
+        const newMessages = await state.activeProvider.getMessages(state.token);
+        updateProviderStatus(true);
+        
+        const existingIds = new Set(state.messages.map(m => m.id));
+        const filteredNew = newMessages.filter(m => !existingIds.has(m.id));
+        
+        if (filteredNew.length > 0) {
+          const notifTarget = filteredNew[0];
+          if (!state.notifiedIds.has(notifTarget.id)) {
+            playNotificationSound();
+            sendNotification("Pesan Baru Masuk!", `Dari: ${notifTarget.from}\nSubjek: ${notifTarget.subject}`);
+            state.notifiedIds.add(notifTarget.id);
+          }
+        }
+        state.messages = [...filteredNew, ...state.messages].sort((a, b) => b.createdAt - a.createdAt);
+        state.messageCache[state.address] = [...state.messages];
+        renderMessages();
+      } catch (err) {
+        updateProviderStatus(false);
+        console.error('Fetch error:', err);
+        if (state.messages.length === 0) {
+          inboxContainer.innerHTML = `
+            <div class="inbox-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+              <p><strong>${i18n[currentLang].noMessages}</strong></p>
+              <p style="font-size:0.9rem;">${i18n[currentLang].noMessagesDesc}</p>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function renderMessages() {
+      if (state.messages.length === 0) {
+        inboxContainer.innerHTML = `
+          <div class="inbox-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <p><strong>${i18n[currentLang].noMessages}</strong></p>
+            <p style="font-size:0.9rem;">${i18n[currentLang].noMessagesDesc}</p>
+          </div>
+        `;
+        return;
+      }
+      const ul = document.createElement('ul'); ul.className = 'message-list';
+      state.messages.forEach(msg => {
+        const li = document.createElement('li'); li.className = 'message-item';
+        li.innerHTML = `
+          <div class="msg-from"><span>${escapeHtml(msg.from)}</span><span>${formatTime(msg.createdAt)}</span></div>
+          <div class="msg-subject">${escapeHtml(msg.subject)}</div>
+          <div class="msg-intro">${escapeHtml(msg.intro)}</div>
+        `;
+        li.addEventListener('click', () => openMessage(msg.id));
+        ul.appendChild(li);
+      });
+      inboxContainer.innerHTML = ''; inboxContainer.appendChild(ul);
+    }
+
+    // ============================================================
+    // OPEN MESSAGE (WITH TRACKING PIXEL BLOCKER)
+    // ============================================================
+    async function openMessage(id) {
+      try {
+        modalSubject.innerHTML = '<div class="skeleton skeleton-text" style="width: 200px; height: 24px;"></div>';
+        modalMeta.innerHTML = '<div class="skeleton skeleton-text" style="width: 150px; height: 16px; margin-top: 8px;"></div>';
+        modalBody.innerHTML = '<div class="skeleton skeleton-body"></div>';
+        openModal('modalOverlay');
+
+        const msg = await state.activeProvider.getMessageDetail(state.token, id);
+        modalSubject.textContent = msg.subject || '(tanpa subjek)';
+        modalMeta.textContent = `Dari: ${msg.from || '?'} · ${formatTime(msg.createdAt)}`;
+        
+        modalBody.innerHTML = '';
+
+        let rawText = msg.text || '';
+        if (!rawText && msg.html) rawText = msg.html.replace(/<[^>]+>/g, ' ');
+
+        const otpMatches = rawText.match(/\b\d{4,8}\b/g);
+        if (otpMatches && otpMatches.length > 0) {
+          const bestOtp = otpMatches.sort((a, b) => b.length - a.length)[0];
+          const banner = document.createElement('div'); banner.className = 'otp-banner';
+          banner.innerHTML = `
+            <div>
+              <div class="otp-label">Kode Verifikasi / OTP Terdeteksi</div>
+              <div class="otp-code">${bestOtp}</div>
+            </div>
+            <button class="btn btn-primary" onclick="copyOTP('${bestOtp}')" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 10px;">Salin Kode</button>
+          `;
+          modalBody.appendChild(banner);
+        }
+
+        if (msg.html && msg.html.length > 0) {
+          const iframeWrapper = document.createElement('div');
+          iframeWrapper.style.position = 'relative';
+          
+          const iframe = document.createElement('iframe');
+          iframe.sandbox = 'allow-same-origin';
+          // CSP: Block external images/scripts to prevent tracking pixels
+          const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:;">`;
+          iframe.srcdoc = csp + msg.html;
+          
+          const btnShowImages = document.createElement('button');
+          btnShowImages.className = 'btn btn-outline';
+          btnShowImages.textContent = 'Tampilkan Gambar (Buka Blokir)';
+          btnShowImages.style.marginTop = '12px';
+          btnShowImages.style.width = '100%';
+          btnShowImages.onclick = () => {
+            iframe.srcdoc = msg.html; // Reload without CSP
+            btnShowImages.remove();
+          };
+
+          iframeWrapper.appendChild(iframe);
+          iframeWrapper.appendChild(btnShowImages);
+          modalBody.appendChild(iframeWrapper);
+        } else if (msg.text) {
+          const pre = document.createElement('pre'); pre.textContent = msg.text; modalBody.appendChild(pre);
+        } else {
+          modalBody.innerHTML += '<p style="color:var(--text-muted);">Pesan kosong.</p>';
+        }
+      } catch (err) {
+        modalSubject.textContent = 'Error';
+        modalBody.innerHTML = `<p style="color:var(--text-muted);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    window.copyOTP = function(code) { copyToClipboard(code, 'toastOtpCopied'); };
+    function closeModalFunc() { closeModal('modalOverlay'); }
+    function startPolling() { stopPolling(); state.pollTimer = setInterval(fetchMessages, 8000); }
+    function stopPolling() { if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; } }
+
+    // ============================================================
+    // ACTION HANDLERS
+    // ============================================================
+    async function handleCreate() {
+      if (state.isCreating) return;
+      const username = usernameInput.value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (!username) { showToast(i18n[currentLang].toastInvalidName); return; }
+
+      if (Date.now() < state.mainCooldownEnd) { showToast(i18n[currentLang].toastQuotaExhausted); return; }
+      if (state.mainCount >= MAIN_QUOTA) {
+        state.mainCooldownEnd = Date.now() + COOLDOWN_MS;
+        localStorage.setItem('gedmail-main-cooldown', state.mainCooldownEnd);
+        updateMainQuotaUI(); showToast(i18n[currentLang].toastQuotaExhausted); return;
+      }
+
+      state.isCreating = true; btnCreate.disabled = true;
+      let success = false; let usedProviderName = null;
+
+      for (let i = 0; i < providers.length; i++) {
+        const provider = providers[i];
+        btnCreate.innerHTML = `<span class="spinner"></span> Cek ${provider.name}...`;
+        try {
+          const account = await provider.create(username);
+          state.activeProvider = provider; state.token = account.token; state.address = account.address; state.accountId = account.accountId || null;
+          saveToHistory(provider, account.address, account.token, account.accountId);
+          state.messageCache[account.address] = []; success = true; usedProviderName = provider.name; break;
+        } catch (err) { console.warn(`Gagal: ${provider.name}`); }
+      }
+
+      state.isCreating = false;
+      btnCreate.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> <span data-i18n="btnOpenInbox">${i18n[currentLang].btnOpenInbox}</span>`;
+
+      if (success) {
+        state.mainCount++; localStorage.setItem('gedmail-main-count', state.mainCount);
+        if (state.mainCount >= MAIN_QUOTA) {
+          state.mainCooldownEnd = Date.now() + COOLDOWN_MS;
+          localStorage.setItem('gedmail-main-cooldown', state.mainCooldownEnd);
+        }
+        updateMainQuotaUI(); markActiveUser(); incrementEmailCount(1);
+        domainSuffix.textContent = `@${state.activeProvider.domain}`;
+        showDashboard(); showToast(`${i18n[currentLang].toastSuccess} ${usedProviderName}!`);
+      } else {
+        btnCreate.disabled = false; updateMainQuotaUI(); showToast(i18n[currentLang].toastErrorProvider);
+      }
+    }
+
+    function handleRandom() { usernameInput.value = 'ged-' + randomString(6); usernameTouched = true; }
+
+    // Tombol "Kotak masuk terbuka": pakai email lama jika masih aktif
+    async function handleOpenInbox() {
+      if (state.isCreating) return;
+      if (!usernameTouched) {
+        const item = state.history.length ? findLastActiveHistory() : null;
+        const provider = item ? providers.find(p => p.name === item.providerName) : null;
+        if (item && provider) {
+          state.activeProvider = provider; state.token = item.token; state.address = item.address; state.accountId = item.accountId;
+          domainSuffix.textContent = `@${provider.domain}`;
+          showDashboard(); showToast(i18n[currentLang].toastRestored);
+          return;
+        }
+      }
+      await handleCreate();
+    }
+
+    async function handleRandomAddr() {
+      if (!state.address) return;
+      try {
+        if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
+        state.messages = []; usernameInput.value = `ged-${randomString(6)}`; await handleCreate();
+      } catch (err) { showToast(err.message); }
+    }
+
+    function handleCustomAddr() {
+      const currentUser = state.address ? state.address.split('@')[0] : '';
+      showInputModal(currentUser, async (newUser) => {
+        try {
+          if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
+          state.messages = []; usernameInput.value = newUser; await handleCreate();
+        } catch (err) { showToast(err.message); }
+      });
+    }
+
+    async function handleReuse() {
+      if (!state.address) return;
+      fetchMessages(); showToast('Memuat ulang pesan...');
+    }
+
+    async function handleDeleteAddr() {
+      if (!confirm('Hapus alamat ini?')) return;
+      try {
+        if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
+        state.history = state.history.filter(h => h.address !== state.address);
+        localStorage.setItem('gedmail-history', JSON.stringify(state.history));
+        setLastAddress(null);
+        delete state.messageCache[state.address];
+        state.token = null; state.address = null; state.accountId = null; state.activeProvider = null; state.messages = [];
+        stopPolling(); showLanding(); showToast(i18n[currentLang].toastSessionDeleted);
+      } catch (err) { showToast('Gagal menghapus sesi'); }
+    }
+
+    function handleCopy() { if (state.address) copyToClipboard(state.address, 'toastCopied'); }
+
+    // ============================================================
+    // POLICY MODALS
+    // ============================================================
+    linkPrivacy.addEventListener('click', () => {
+      policyTitle.textContent = i18n[currentLang].privacyPolicy;
+      policyBody.innerHTML = `<p>GedMail sangat menghargai privasi Anda. Website ini adalah aplikasi open-source yang berjalan sepenuhnya di sisi klien (browser Anda).</p><h4>1. Pengumpulan Data</h4><p>Kami tidak memiliki server database pusat yang menyimpan email atau pesan Anda. Semua riwayat email yang Anda buat disimpan secara lokal di memori browser Anda (localStorage).</p><h4>2. Keamanan Pesan</h4><p>Email yang Anda terima bersifat publik. Siapa pun yang mengetahui alamat email sementara Anda dapat membuka kotak masuk tersebut. Jangan gunakan GedMail untuk informasi sensitif atau akun penting (seperti perbankan).</p><h4>3. Pihak Ketiga</h4><p>Kami terhubung ke penyedia layanan email sementara pihak ketiga (seperti Guerrilla Mail atau Mail.tm) untuk menghasilkan alamat. Harap tinjau kebijakan privasi penyedia masing-masing.</p>`;
+      openModal('policyOverlay');
+    });
+
+    linkTerms.addEventListener('click', () => {
+      policyTitle.textContent = i18n[currentLang].termsOfService;
+      policyBody.innerHTML = `<p>Dengan menggunakan GedMail, Anda menyetujui syarat dan ketentuan berikut:</p><h4>1. Penggunaan yang Wajar</h4><p>Layanan ini disediakan gratis untuk tujuan pendaftaran singkat, verifikasi OTP, atau menghindari spam. Anda dilarang menggunakan layanan ini untuk aktivitas ilegal, penipuan, atau penyalahgunaan sistem penyedia API.</p><h4>2. Ketersediaan Layanan</h4><p>Kami bergantung pada API pihak ketiga. GedMail tidak memberikan jaminan bahwa layanan akan selalu tersedia 100%. Jika penyedia server down atau memblokir IP Anda, kami tidak bertanggung jawab.</p><h4>3. Batasan Tanggung Jawab</h4><p>Pengembang (BlugeddMC) tidak bertanggung jawab atas kerugian atau kehilangan data yang timbul akibat penggunaan aplikasi ini. Gunakan dengan risiko Anda sendiri.</p>`;
+      openModal('policyOverlay');
+    });
+
+    btnClosePolicy.addEventListener('click', () => closeModal('policyOverlay'));
+    policyOverlay.addEventListener('click', (e) => { if (e.target === policyOverlay) closeModal('policyOverlay'); });
+
+    // ============================================================
+    // EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // ============================================================
+    btnRandom.addEventListener('click', handleRandom);
+    btnCreate.addEventListener('click', handleOpenInbox);
+    usernameInput.addEventListener('input', () => { usernameTouched = true; });
+    btnCopy.addEventListener('click', handleCopy);
+    btnBack.addEventListener('click', showLanding);
+    btnRandomAddr.addEventListener('click', handleRandomAddr);
+    btnCustomAddr.addEventListener('click', handleCustomAddr);
+    btnReuse.addEventListener('click', handleReuse);
+    btnDeleteAddr.addEventListener('click', handleDeleteAddr);
+    btnRefresh.addEventListener('click', fetchMessages);
+    document.getElementById('btnCloseModal').addEventListener('click', closeModalFunc);
+    modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModalFunc(); });
+    usernameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleOpenInbox(); });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeAllModals();
+      // Alt+C untuk salin alamat
+      if (e.altKey && e.key.toLowerCase() === 'c') {
+        if (state.address) { e.preventDefault(); handleCopy(); }
+      }
+      // Alt+R untuk refresh
+      if (e.altKey && e.key.toLowerCase() === 'r') {
+        if (state.address) { e.preventDefault(); fetchMessages(); showToast('Refreshing...'); }
+      }
+    });
+
+    (function init() {
+      initTheme();
+      loadHistory();
+      setupWaveAnimation();
+      initFirebaseStats();
+      
+      // Initialize i18n
+      applyLanguage(currentLang);
+      langToggle.textContent = currentLang.toUpperCase();
+      
+      usernameInput.value = 'ged-' + randomString(6);
+
+      if (Date.now() > state.bulkCooldownEnd && state.bulkCount >= BULK_QUOTA) {
+        state.bulkCount = 0; localStorage.setItem('gedmail-bulk-count', '0');
+      }
+      if (Date.now() > state.mainCooldownEnd && state.mainCount >= MAIN_QUOTA) {
+        state.mainCount = 0; localStorage.setItem('gedmail-main-count', '0');
+      }
+
+      switchView('main');
+      updateMainQuotaUI();
+    })();
+
+  </script>
+</body>
+</html>

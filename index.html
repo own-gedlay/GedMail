@@ -1024,11 +1024,15 @@
     const guerrillaProvider = {
       name: 'Guerrilla Mail', domain: 'sharklasers.com', ttl: 60 * 60 * 1000,
       async create(username) {
-        const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=get_email_address&email_user=${encodeURIComponent(username)}&site=sharklasers.com&lang=en`);
-        if (!res.ok) throw new Error('Gagal terhubung');
-        const data = await res.json();
-        if (!data.email_addr || data.email_addr === 'false') throw new Error('Alamat ditolak');
-        return { token: data.sid_token, address: data.email_addr };
+        // Langkah 1: buat sesi. Langkah 2: set_email_user untuk nama custom
+        const r1 = await fetch('https://api.guerrillamail.com/ajax.php?f=get_email_address&lang=en&site=sharklasers.com');
+        if (!r1.ok) throw new Error('Gagal terhubung');
+        const d1 = await r1.json();
+        const r2 = await fetch(`https://api.guerrillamail.com/ajax.php?f=set_email_user&email_user=${encodeURIComponent(username)}&lang=en&site=sharklasers.com&sid_token=${d1.sid_token}`);
+        if (!r2.ok) throw new Error('Gagal set nama');
+        const d2 = await r2.json();
+        if (!d2.email_addr || d2.email_addr === 'false') throw new Error('Alamat ditolak');
+        return { token: d2.sid_token || d1.sid_token, address: d2.email_addr };
       },
       async getMessages(token) {
         const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=check_email&seq=9999&sid_token=${token}`);
@@ -1045,11 +1049,22 @@
       async delete(token) { await fetch(`https://api.guerrillamail.com/ajax.php?f=forget_me&sid_token=${token}`); }
     };
 
+    // Mail.tm & Mail.gw hanya menerima domain yang terdaftar di endpoint /domains
+    async function getDomain(base) {
+      const r = await fetch(base + '/domains');
+      if (!r.ok) throw new Error('Gagal ambil domain');
+      const d = await r.json();
+      const list = d['hydra:member'] || [];
+      const x = list.find(v => v.isActive) || list[0];
+      if (!x) throw new Error('Tidak ada domain');
+      return x.domain;
+    }
+
     const mailTmProvider = {
       name: 'Mail.tm', domain: 'mail.tm', ttl: 24 * 60 * 60 * 1000,
       async create(username) {
         const password = Math.random().toString(36).slice(-10) + 'A1!';
-        const address = `${username}@mail.tm`;
+        const address = `${username}@${await getDomain('https://api.mail.tm')}`;
         const resCreate = await fetch('https://api.mail.tm/accounts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
         if (!resCreate.ok) throw new Error('Email sudah dipakai/ditolak');
         const account = await resCreate.json();
@@ -1079,7 +1094,7 @@
       name: 'Mail.gw', domain: 'mail.gw', ttl: 24 * 60 * 60 * 1000,
       async create(username) {
         const password = Math.random().toString(36).slice(-10) + 'A1!';
-        const address = `${username}@mail.gw`;
+        const address = `${username}@${await getDomain('https://api.mail.gw')}`;
         const resCreate = await fetch('https://api.mail.gw/accounts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
         if (!resCreate.ok) throw new Error('Email sudah dipakai/ditolak');
         const account = await resCreate.json();
@@ -1282,7 +1297,7 @@
       const pref = localStorage.getItem('gedmail-domain') || 'auto';
       const t = i18n[currentLang];
       sel.innerHTML = `<option value="auto">@${t.autoOpt}</option>` +
-        providers.map(p => `<option value="${p.name}">@${p.domain}${p.randomOnly ? ' (' + t.randomOnly + ')' : ''}</option>`).join('');
+        providers.map(p => `<option value="${p.name}">${p.name}${p.randomOnly ? ' (' + t.randomOnly + ')' : ''}</option>`).join('');
       sel.value = [...sel.options].some(o => o.value === pref) ? pref : 'auto';
     }
 

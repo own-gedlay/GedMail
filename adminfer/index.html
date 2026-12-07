@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>GedMail Admin</title>
+<style>
+:root{--bg:#f4ede6;--sf:#fff;--tx:#352a26;--mu:#87776f;--pr:#a88ce6;--bd:#e8ddd6;--ok:#2e9e6b;--er:#d9534f}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1115;--sf:#1c1f26;--tx:#e2e8f0;--mu:#94a3b8;--pr:#8b6ec2;--bd:#2e3440}}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,-apple-system,sans-serif;background:var(--bg);color:var(--tx);min-height:100vh;padding:20px 16px 60px;line-height:1.5}
+.wrap{max-width:720px;margin:0 auto}
+.card{background:var(--sf);border:1px solid var(--bd);border-radius:20px;padding:20px;margin-bottom:16px}
+h1{font-size:1.3rem;margin-bottom:4px}h2{font-size:1rem;margin-bottom:12px}
+.mu{color:var(--mu);font-size:.85rem}
+input,select,button{font:inherit;border-radius:12px;border:1px solid var(--bd);padding:10px 12px;background:var(--bg);color:var(--tx);width:100%}
+button{background:var(--pr);color:#fff;border:0;font-weight:600;cursor:pointer}
+button.sec{background:var(--bg);color:var(--tx);border:1px solid var(--bd)}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px;margin-bottom:10px}.row>*{flex:1}
+.hide{display:none}
+#login{max-width:380px;margin:12vh auto 0}
+#login input{margin-bottom:10px}
+.err{color:var(--er);font-size:.85rem;min-height:1.3em;margin-top:6px}
+.item{border-bottom:1px solid var(--bd);padding:10px 0;display:flex;gap:8px;align-items:center}
+.item:last-child{border:0}
+.item .a{flex:1;word-break:break-all;font-size:.9rem}.item .a small{display:block;color:var(--mu)}
+.item button{width:auto;padding:6px 10px;font-size:.8rem}
+.msg{border:1px solid var(--bd);border-radius:12px;padding:10px;margin-top:8px;font-size:.85rem;cursor:pointer}
+pre{white-space:pre-wrap;word-break:break-word;font:inherit;font-size:.85rem;margin-top:8px}
+#log{font-size:.8rem;color:var(--mu);margin-top:8px;max-height:110px;overflow:auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<div id="login" class="card">
+  <h1>Admin GedMail</h1>
+  <p class="mu" style="margin-bottom:14px">Masukkan password dan PIN untuk melanjutkan.</p>
+  <input id="pw" type="password" placeholder="Password" autocomplete="off">
+  <input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off">
+  <button id="btnLogin">Masuk</button>
+  <div class="err" id="lerr"></div>
+</div>
+
+<div id="panel" class="hide">
+  <div class="card">
+    <div class="row" style="align-items:center;margin:0">
+      <div><h1>Admin GedMail</h1><span class="mu">Buat email tanpa batas kuota</span></div>
+      <button class="sec" id="btnOut" style="flex:0 0 90px">Keluar</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Buat email</h2>
+    <div class="row">
+      <select id="prov"></select>
+      <input id="count" type="number" min="1" value="5" placeholder="Jumlah">
+    </div>
+    <div class="row">
+      <input id="prefix" placeholder="Awalan nama (opsional, default: ged)">
+    </div>
+    <div class="row">
+      <button id="btnGen">Buat</button>
+      <button id="btnStop" class="sec" disabled>Berhenti</button>
+    </div>
+    <div id="log"></div>
+  </div>
+
+  <div class="card">
+    <div class="row" style="margin-bottom:6px">
+      <h2 style="flex:2;margin:0">Daftar email (<span id="n">0</span>)</h2>
+      <button class="sec" id="btnCopyAll">Salin semua</button>
+      <button class="sec" id="btnDl">Unduh .txt</button>
+      <button class="sec" id="btnClr">Hapus</button>
+    </div>
+    <div id="list"></div>
+  </div>
+
+  <div class="card hide" id="inbox">
+    <h2 id="ibTitle">Kotak masuk</h2>
+    <div id="ibBody"></div>
+  </div>
+</div>
+
+</div>
+<script>
+// ===== Verifikasi (hash PBKDF2, bukan teks asli) =====
+const HASH = '519ac2d3021c892b381bae8150a89737a089ef924e3c83316b6b0a103916a56f';
+const SALT = 'gedmail-adminfer-v1';
+const $ = id => document.getElementById(id);
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+
+async function derive(pw, pin) {
+  const enc = new TextEncoder();
+  const key = await crypto.subtle.importKey('raw', enc.encode(pw + '\u0000' + pin), 'PBKDF2', false, ['deriveBits']);
+  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(SALT), iterations: 100000 }, key, 256));
+}
+
+function showPanel(ok) {
+  $('login').classList.toggle('hide', ok);
+  $('panel').classList.toggle('hide', !ok);
+  if (ok) { renderList(); }
+}
+
+$('btnLogin').onclick = async () => {
+  const lock = +localStorage.getItem('gedadm-lock') || 0;
+  if (Date.now() < lock) { $('lerr').textContent = 'Terlalu banyak percobaan. Coba lagi ' + Math.ceil((lock - Date.now()) / 1000) + ' detik lagi.'; return; }
+  $('lerr').textContent = 'Memeriksa...';
+  let h = '';
+  try { h = await derive($('pw').value, $('pin').value); } catch (e) { $('lerr').textContent = 'Browser tidak mendukung (butuh HTTPS).'; return; }
+  if (h === HASH) {
+    sessionStorage.setItem('gedadm-ok', '1'); localStorage.setItem('gedadm-fail', '0');
+    $('pw').value = ''; $('pin').value = ''; $('lerr').textContent = ''; showPanel(true);
+  } else {
+    const f = (+localStorage.getItem('gedadm-fail') || 0) + 1;
+    localStorage.setItem('gedadm-fail', f);
+    if (f >= 5) { localStorage.setItem('gedadm-lock', Date.now() + 60000); localStorage.setItem('gedadm-fail', '0'); }
+    $('lerr').textContent = 'Password atau PIN salah.';
+  }
+};
+$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
+$('btnOut').onclick = () => { sessionStorage.removeItem('gedadm-ok'); showPanel(false); };
+
+// ===== Provider =====
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join('');
+async function jf(url, opts) {
+  const r = await fetch(url, opts);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+function mailTm(name, base) {
+  const J = { 'Content-Type': 'application/json' }, A = t => ({ Authorization: 'Bearer ' + t });
+  return {
+    name,
+    async create(u) {
+      const d = await jf(base + '/domains');
+      const list = Array.isArray(d) ? d : (d['hydra:member'] || []);
+      const dom = (list.find(v => v.isActive !== false && !v.isPrivate) || list[0]).domain;
+      const address = u + '@' + dom, password = rnd(12) + 'Aa1!';
+      await jf(base + '/accounts', { method: 'POST', headers: J, body: JSON.stringify({ address, password }) });
+      const t = await jf(base + '/token', { method: 'POST', headers: J, body: JSON.stringify({ address, password }) });
+      return { address, token: t.token };
+    },
+    async list(token) {
+      const d = await jf(base + '/messages', { headers: A(token) });
+      return (Array.isArray(d) ? d : (d['hydra:member'] || [])).map(m => ({ id: m.id, from: (m.from && m.from.address) || '?', subject: m.subject, intro: m.intro }));
+    },
+    async read(token, id) { const d = await jf(base + '/messages/' + id, { headers: A(token) }); return d.text || ''; }
+  };
+}
+function grab(domain) {
+  const B = 'https://grabmail.io/api/v1';
+  return {
+    name: 'GrabMail @' + domain,
+    async create(u) {
+      if (!/^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$/.test(u)) throw new Error('Nama tidak valid');
+      const address = u + '@' + domain;
+      await jf(B + '/mailbox?address=' + encodeURIComponent(address));
+      await sleep(1100);
+      return { address, token: address };
+    },
+    async list(token) {
+      const d = await jf(B + '/mailbox?address=' + encodeURIComponent(token));
+      return (d.messages || []).map(m => ({ id: m.id, from: m.from || '?', subject: m.subject, intro: m.subject }));
+    },
+    async read(token, id) { const d = await jf(B + '/message/' + encodeURIComponent(id) + '?mailbox=' + encodeURIComponent(token)); return d.text || ''; }
+  };
+}
+const guerrilla = {
+  name: 'Guerrilla Mail',
+  async create(u) {
+    const s = 'https://api.guerrillamail.com/ajax.php?site=sharklasers.com&lang=en&';
+    const d1 = await jf(s + 'f=get_email_address');
+    const d2 = await jf(s + 'f=set_email_user&email_user=' + encodeURIComponent(u) + '&sid_token=' + d1.sid_token);
+    if (!d2.email_addr) throw new Error('Ditolak');
+    return { address: d2.email_addr, token: d2.sid_token || d1.sid_token };
+  },
+  async list(token) {
+    const d = await jf('https://api.guerrillamail.com/ajax.php?f=check_email&seq=9999&sid_token=' + token);
+    return (d.list || []).map(m => ({ id: m.mail_id, from: m.mail_from, subject: m.mail_subject, intro: m.mail_excerpt }));
+  },
+  async read(token, id) {
+    const d = await jf('https://api.guerrillamail.com/ajax.php?f=fetch_email&email_id=' + id + '&sid_token=' + token);
+    return (d.mail_body || '').replace(/<[^>]*>?/gm, '');
+  }
+};
+const providers = [mailTm('Mail.tm', 'https://api.mail.tm'), mailTm('Mail.gw', 'https://api.mail.gw'), guerrilla, grab('grabmail.io'), grab('mixozia.com'), grab('linqmail.com')];
+providers.forEach((p, i) => $('prov').add(new Option(p.name, i)));
+
+// ===== Penyimpanan daftar =====
+let emails = [];
+try { emails = JSON.parse(localStorage.getItem('gedadm-emails') || '[]'); } catch (e) {}
+const save = () => { try { localStorage.setItem('gedadm-emails', JSON.stringify(emails)); } catch (e) {} };
+
+function renderList() {
+  $('n').textContent = emails.length;
+  const box = $('list'); box.textContent = '';
+  if (!emails.length) { box.innerHTML = '<p class="mu">Belum ada email.</p>'; return; }
+  emails.forEach((e, i) => {
+    const row = document.createElement('div'); row.className = 'item';
+    const a = document.createElement('div'); a.className = 'a'; a.textContent = e.address;
+    const s = document.createElement('small'); s.textContent = e.provider; a.appendChild(s);
+    const bo = document.createElement('button'); bo.className = 'sec'; bo.textContent = 'Inbox'; bo.onclick = () => openInbox(i);
+    const bc = document.createElement('button'); bc.className = 'sec'; bc.textContent = 'Salin'; bc.onclick = () => { navigator.clipboard.writeText(e.address); bc.textContent = 'OK'; setTimeout(() => bc.textContent = 'Salin', 900); };
+    row.append(a, bo, bc); box.appendChild(row);
+  });
+}
+
+// ===== Pembuatan tanpa batas =====
+let stop = false;
+const log = t => { const l = $('log'); l.textContent = t + '\n' + l.textContent; };
+$('btnStop').onclick = () => { stop = true; };
+$('btnGen').onclick = async () => {
+  const p = providers[+$('prov').value];
+  const total = Math.max(1, parseInt($('count').value) || 1);
+  const prefix = ($('prefix').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'ged');
+  stop = false; $('btnGen').disabled = true; $('btnStop').disabled = false; $('log').textContent = '';
+  let ok = 0, fail = 0;
+  for (let i = 0; i < total && !stop; i++) {
+    try {
+      const r = await p.create(prefix + '-' + rnd(6));
+      emails.unshift({ address: r.address, token: r.token, provider: p.name, pi: +$('prov').value, at: Date.now() });
+      save(); renderList(); ok++;
+      log('✓ ' + r.address + ' (' + (i + 1) + '/' + total + ')');
+    } catch (e) {
+      fail++; log('✗ gagal: ' + e.message);
+      if (/429/.test(e.message)) await sleep(4000);
+      if (fail >= 5 && ok === 0) { log('Terlalu banyak gagal, dihentikan.'); break; }
+    }
+    await sleep(600);
+  }
+  log('Selesai: ' + ok + ' berhasil, ' + fail + ' gagal.');
+  $('btnGen').disabled = false; $('btnStop').disabled = true;
+};
+
+// ===== Aksi daftar =====
+const addrs = () => emails.map(e => e.address).join('\n');
+$('btnCopyAll').onclick = () => navigator.clipboard.writeText(addrs());
+$('btnDl').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([addrs()], { type: 'text/plain' }));
+  a.download = 'gedmail-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click();
+};
+$('btnClr').onclick = () => { if (emails.length && confirm('Hapus semua daftar email dari perangkat ini?')) { emails = []; save(); renderList(); $('inbox').classList.add('hide'); } };
+
+// ===== Inbox =====
+async function openInbox(i) {
+  const e = emails[i], p = providers[e.pi];
+  $('inbox').classList.remove('hide'); $('ibTitle').textContent = 'Inbox: ' + e.address;
+  const body = $('ibBody'); body.textContent = 'Memuat...';
+  try {
+    const msgs = await p.list(e.token);
+    body.textContent = '';
+    if (!msgs.length) { body.innerHTML = '<p class="mu">Belum ada pesan.</p>'; return; }
+    msgs.forEach(m => {
+      const d = document.createElement('div'); d.className = 'msg';
+      const t = document.createElement('strong'); t.textContent = m.subject || '(tanpa subjek)';
+      const f = document.createElement('div'); f.className = 'mu'; f.textContent = m.from;
+      const pre = document.createElement('pre'); pre.className = 'hide';
+      d.append(t, f, pre);
+      d.onclick = async () => {
+        if (!pre.classList.contains('hide')) { pre.classList.add('hide'); return; }
+        pre.textContent = 'Memuat...'; pre.classList.remove('hide');
+        try { pre.textContent = (await p.read(e.token, m.id)) || m.intro || '(kosong)'; } catch (x) { pre.textContent = 'Gagal: ' + x.message; }
+      };
+      body.appendChild(d);
+    });
+  } catch (x) { body.textContent = 'Gagal memuat: ' + x.message; }
+  $('inbox').scrollIntoView({ behavior: 'smooth' });
+}
+
+showPanel(sessionStorage.getItem('gedadm-ok') === '1');
+</script>
+</body>
+</html>

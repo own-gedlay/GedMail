@@ -502,8 +502,8 @@
         </div>
 
         <div class="card create-box" style="margin-top: 16px;">
-          <h3 data-i18n="createTitle">Apa yang akan kita sebut Anda?</h3>
-          <p data-i18n="createSubtitle">Pilih nama, atau biarkan dadu memutuskan.</p>
+          <h3 data-i18n="createTitle">Buat email sementara Anda</h3>
+          <p data-i18n="createSubtitle">Pilih nama, atau klik nama acak</p>
 
           <div class="input-group">
             <input type="text" id="usernameInput" placeholder="air-kitten" autocomplete="off" spellcheck="false">
@@ -526,7 +526,7 @@
           </p>
 
           <p id="mainQuotaText" class="main-quota-line">
-            Sisa kuota: <strong>15</strong>/15 email per 24 jam
+            Sisa kuota: <strong>15</strong>/15 email per hari (reset 00.00)
           </p>
         </div>
 
@@ -721,7 +721,7 @@
     <div id="view-bulk" class="page-view">
       <div class="page-header">
         <div>
-          <h2 data-i18n="bulkTitle">Buat 5 Email</h2>
+          <h2 data-i18n="bulkTitle">Buat 10 Email</h2>
           <p data-i18n="bulkSubtitle">Generate email sekaligus</p>
         </div>
         <button id="btnClearBulk" class="btn btn-outline" style="color:#d9534f; padding: 10px 16px; font-size: 0.85rem; border-radius: 12px; border-color: #ffcdd2;">
@@ -730,9 +730,9 @@
         </button>
       </div>
       <div class="bulk-header">
-        <span class="bulk-limit" id="bulkLimitText">Sisa kuota: 5 email</span>
+        <span class="bulk-limit" id="bulkLimitText">Sisa kuota: 10 email</span>
         <button id="btnGenerateBulk" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 12px;">
-          Generate 5 Email
+          Generate 10 Email
         </button>
       </div>
       <ul id="bulkList" class="bulk-list"></ul>
@@ -747,7 +747,7 @@
 
   <!-- ===== BOTTOM NAV ===== -->
   <nav class="bottom-nav" id="bottomNav">
-    <button class="nav-btn" id="navBulk" title="Buat 5 Email">
+    <button class="nav-btn" id="navBulk" title="Buat 10 Email">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
     </button>
     <button class="nav-btn center-btn" id="navCenter" title="Buat Email Baru">
@@ -855,7 +855,7 @@
         heroSubtitle: "Untuk pendaftaran, email uji, dan semua jalan memutar kecil internet. Ambil kotak masuk sekali pakai. Biarkan satu tidur siang yang sebenarnya.",
         badgeFree: "Gratis untuk digunakan", badgeNoReg: "Tidak ada pendaftaran", badgeOS: "Sumber terbuka",
         statVisitors: "Pengunjung", statUsers: "Pengguna", statEmails: "Email Dibuat",
-        createTitle: "Apa yang akan kita sebut Anda?", createSubtitle: "Pilih nama, atau biarkan dadu memutuskan.",
+        createTitle: "Buat email sementara Anda", createSubtitle: "Pilih nama, atau klik nama acak",
         btnRandomName: "Nama acak", btnOpenInbox: "Kotak masuk terbuka", noPassword: "Tidak ada password yang diperlukan. Email dihapus otomatis.",
         shortVersion: "versi pendek", howItWorksTitle: "Pilih. Terima. Poof.",
         step1Title: "Pilih nama. Kau masuk.", step1Desc: "Pilih nama atau hasilkan satu. Buka kotak masuk Anda dan mulai menerima email, tanpa akun.",
@@ -874,13 +874,13 @@
         privacyPolicy: "Kebijakan Privasi", termsOfService: "Syarat Layanan", developedBy: "Dikembangkan oleh",
         inboxTitle: "Kotak Masuk", btnBack: "Kembali", btnRandomAddr: "Alamat acak", btnCustomAddr: "Alamat khusus", btnReuse: "Gunakan kembali", btnDeleteAddr: "Hapus alamat", messagesTitle: "Pesan",
         historyTitle: "Riwayat Email", historySubtitle: "Daftar email yang pernah kamu buat", btnDeleteAll: "Hapus Semua",
-        bulkTitle: "Buat 5 Email", bulkSubtitle: "Generate email sekaligus",
+        bulkTitle: "Buat 10 Email", bulkSubtitle: "Generate email sekaligus",
         modalCustomAddrTitle: "Ubah Alamat Email", modalCustomAddrDesc: "Masukkan nama email baru", btnCancel: "Batal", btnSave: "Simpan", lastUpdated: "Terakhir diperbarui: Hari ini",
         noMessages: "Belum ada pesan", noMessagesDesc: "Pesan baru akan langsung muncul di sini begitu tiba.",
         emptyHistory: "Belum ada riwayat email.", emptyBulk: "Belum ada email yang di-generate.",
         active: "Aktif", expired: "Kedaluwarsa", open: "Buka", delete: "Hapus", copy: "Salin",
         toastCopied: "Alamat disalin!", toastClipboardCleared: "Clipboard dibersihkan demi keamanan.", toastOtpCopied: "Kode OTP disalin!",
-        toastErrorProvider: "Semua server gagal. Coba lagi nanti.", toastSuccess: "Berhasil via", toastQuotaExhausted: "Kuota habis. Cooldown 24 jam dimulai.",
+        toastErrorProvider: "Semua server gagal. Coba lagi nanti.", toastSuccess: "Berhasil via", toastQuotaExhausted: "Kuota habis. Reset otomatis pukul 00.00.",
         expiresIn: "Kedaluwarsa dalam", expiredLabel: "Kedaluwarsa", toastSessionDeleted: "Sesi dihapus", toastRestored: "Sesi dipulihkan!", toastInvalidName: "Nama tidak valid"
       },
       en: {
@@ -907,13 +907,13 @@
         privacyPolicy: "Privacy Policy", termsOfService: "Terms of Service", developedBy: "Developed by",
         inboxTitle: "Inbox", btnBack: "Back", btnRandomAddr: "Random address", btnCustomAddr: "Custom address", btnReuse: "Reuse", btnDeleteAddr: "Delete address", messagesTitle: "Messages",
         historyTitle: "Email History", historySubtitle: "List of emails you've created", btnDeleteAll: "Delete All",
-        bulkTitle: "Create 5 Emails", bulkSubtitle: "Generate emails at once",
+        bulkTitle: "Create 10 Emails", bulkSubtitle: "Generate emails at once",
         modalCustomAddrTitle: "Change Email Address", modalCustomAddrDesc: "Enter a new email name", btnCancel: "Cancel", btnSave: "Save", lastUpdated: "Last updated: Today",
         noMessages: "No messages yet", noMessagesDesc: "New messages will appear here as soon as they arrive.",
         emptyHistory: "No email history yet.", emptyBulk: "No generated emails yet.",
         active: "Active", expired: "Expired", open: "Open", delete: "Delete", copy: "Copy",
         toastCopied: "Address copied!", toastClipboardCleared: "Clipboard cleared for security.", toastOtpCopied: "OTP code copied!",
-        toastErrorProvider: "All servers failed. Try again later.", toastSuccess: "Success via", toastQuotaExhausted: "Quota exhausted. 24h cooldown started.",
+        toastErrorProvider: "All servers failed. Try again later.", toastSuccess: "Success via", toastQuotaExhausted: "Quota exhausted. Auto reset at 00:00.",
         expiresIn: "Expires in", expiredLabel: "Expired", toastSessionDeleted: "Session deleted", toastRestored: "Session restored!", toastInvalidName: "Invalid name"
       }
     };
@@ -1106,8 +1106,28 @@
     // STATE & DOM
     // ============================================================
     const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+    // Kuota di-reset otomatis setiap pukul 00.00 waktu lokal user (tiap daerah)
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function nextMidnight() {
+      const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime();
+    }
+    function resetQuotaIfNewDay() {
+      if (localStorage.getItem('gedmail-quota-day') === todayKey()) return false;
+      localStorage.setItem('gedmail-quota-day', todayKey());
+      localStorage.setItem('gedmail-main-count', '0'); localStorage.setItem('gedmail-main-cooldown', '0');
+      localStorage.setItem('gedmail-bulk-count', '0'); localStorage.setItem('gedmail-bulk-cooldown', '0');
+      if (typeof state !== 'undefined') {
+        state.mainCount = 0; state.mainCooldownEnd = 0; state.bulkCount = 0; state.bulkCooldownEnd = 0;
+      }
+      return true;
+    }
+    resetQuotaIfNewDay();
     const MAIN_QUOTA = 15;
-    const BULK_QUOTA = 5;
+    const BULK_QUOTA = 10;
 
     const state = {
       activeProvider: null, token: null, address: null, accountId: null,
@@ -1423,17 +1443,17 @@
             updateMainQuotaUI(); return;
           }
           const h = Math.floor(rem / 3600000); const m = Math.floor((rem % 3600000) / 60000); const s = Math.floor((rem % 60000) / 1000);
-          mainQuotaText.innerHTML = currentLang === 'id' ? `Kuota habis. Tunggu <strong>${h}j ${m}m ${s}s</strong>` : `Quota exhausted. Wait <strong>${h}h ${m}m ${s}s</strong>`;
+          mainQuotaText.innerHTML = currentLang === 'id' ? `Kuota habis. Reset 00.00 dalam <strong>${h}j ${m}m ${s}s</strong>` : `Quota exhausted. Resets in <strong>${h}h ${m}m ${s}s</strong>`;
         };
         tick(); mainTimerInterval = setInterval(tick, 1000);
       } else if (state.mainCount >= MAIN_QUOTA) {
-        state.mainCooldownEnd = Date.now() + COOLDOWN_MS;
+        state.mainCooldownEnd = nextMidnight();
         localStorage.setItem('gedmail-main-cooldown', state.mainCooldownEnd);
         updateMainQuotaUI();
       } else {
         btnCreate.disabled = false;
         mainQuotaText.classList.remove('exhausted');
-        mainQuotaText.innerHTML = currentLang === 'id' ? `Sisa kuota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} email per 24 jam` : `Remaining quota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} emails per 24h`;
+        mainQuotaText.innerHTML = currentLang === 'id' ? `Sisa kuota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} email per hari (reset 00.00)` : `Remaining quota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} emails per day (resets 00:00)`;
       }
     }
 
@@ -1603,12 +1623,12 @@
           }
           const h = Math.floor(rem / 3600000); const m = Math.floor((rem % 3600000) / 60000); const s = Math.floor((rem % 60000) / 1000);
           btnGenerateBulk.innerHTML = currentLang === 'id' ? `Tunggu ${h}j ${m}m ${s}s` : `Wait ${h}h ${m}m ${s}s`;
-          bulkLimitText.textContent = currentLang === 'id' ? `Kuota habis. Cooldown 24 jam.` : `Quota exhausted. 24h cooldown.`;
+          bulkLimitText.textContent = currentLang === 'id' ? `Kuota habis. Reset pukul 00.00.` : `Quota exhausted. Resets at 00:00.`;
         };
         tick(); bulkTimerInterval = setInterval(tick, 1000);
       } else {
         btnGenerateBulk.disabled = state.bulkCount >= BULK_QUOTA;
-        btnGenerateBulk.innerHTML = 'Generate 5 Email';
+        btnGenerateBulk.innerHTML = 'Generate 10 Email';
         bulkLimitText.textContent = currentLang === 'id' ? `Sisa kuota: ${BULK_QUOTA - state.bulkCount} email` : `Remaining quota: ${BULK_QUOTA - state.bulkCount} emails`;
         if (state.bulkCount >= BULK_QUOTA) btnGenerateBulk.innerHTML = 'Kuota Habis';
       }
@@ -1638,7 +1658,7 @@
       
       let successCount = 0;
       const remaining = BULK_QUOTA - state.bulkCount;
-      const toCreate = Math.min(5, remaining);
+      const toCreate = Math.min(BULK_QUOTA, remaining);
 
       for (let i = 0; i < toCreate; i++) {
         const username = `ged-${randomString(6)}`;
@@ -1654,7 +1674,7 @@
 
       state.bulkCount += successCount;
       if (state.bulkCount >= BULK_QUOTA) {
-        state.bulkCount = BULK_QUOTA; state.bulkCooldownEnd = Date.now() + COOLDOWN_MS;
+        state.bulkCount = BULK_QUOTA; state.bulkCooldownEnd = nextMidnight();
         localStorage.setItem('gedmail-bulk-cooldown', state.bulkCooldownEnd);
         localStorage.setItem('gedmail-bulk-count', state.bulkCount);
         showToast(i18n[currentLang].toastQuotaExhausted);
@@ -1839,7 +1859,7 @@
 
       if (Date.now() < state.mainCooldownEnd) { showToast(i18n[currentLang].toastQuotaExhausted); return; }
       if (state.mainCount >= MAIN_QUOTA) {
-        state.mainCooldownEnd = Date.now() + COOLDOWN_MS;
+        state.mainCooldownEnd = nextMidnight();
         localStorage.setItem('gedmail-main-cooldown', state.mainCooldownEnd);
         updateMainQuotaUI(); showToast(i18n[currentLang].toastQuotaExhausted); return;
       }
@@ -1864,7 +1884,7 @@
       if (success) {
         state.mainCount++; localStorage.setItem('gedmail-main-count', state.mainCount);
         if (state.mainCount >= MAIN_QUOTA) {
-          state.mainCooldownEnd = Date.now() + COOLDOWN_MS;
+          state.mainCooldownEnd = nextMidnight();
           localStorage.setItem('gedmail-main-cooldown', state.mainCooldownEnd);
         }
         updateMainQuotaUI(); markActiveUser(); incrementEmailCount(1);
@@ -2000,6 +2020,17 @@
 
       switchView('main');
       updateMainQuotaUI();
+
+      setInterval(() => {
+        if (resetQuotaIfNewDay()) {
+          updateMainQuotaUI();
+          if (typeof updateBulkUIState === 'function') updateBulkUIState();
+          showToast(currentLang === 'id' ? 'Kuota sudah di-reset (00.00)' : 'Quota has been reset (00:00)');
+        }
+      }, 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && resetQuotaIfNewDay()) { updateMainQuotaUI(); if (typeof updateBulkUIState === 'function') updateBulkUIState(); }
+      });
     })();
 
   </script>

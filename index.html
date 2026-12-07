@@ -526,7 +526,7 @@
           </p>
 
           <p id="mainQuotaText" class="main-quota-line">
-            Sisa kuota: <strong>15</strong>/15 email per hari (reset 00.00)
+            Sisa kuota: <strong>25</strong>/25 email per hari (reset 00.00)
           </p>
         </div>
 
@@ -1128,6 +1128,7 @@
     resetQuotaIfNewDay();
     const MAIN_QUOTA = 15;
     const BULK_QUOTA = 10;
+    const TOTAL_QUOTA = MAIN_QUOTA + BULK_QUOTA; // 25
 
     const state = {
       activeProvider: null, token: null, address: null, accountId: null,
@@ -1453,7 +1454,8 @@
       } else {
         btnCreate.disabled = false;
         mainQuotaText.classList.remove('exhausted');
-        mainQuotaText.innerHTML = currentLang === 'id' ? `Sisa kuota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} email per hari (reset 00.00)` : `Remaining quota: <strong>${MAIN_QUOTA - state.mainCount}</strong>/${MAIN_QUOTA} emails per day (resets 00:00)`;
+        const totalLeft = Math.max(0, MAIN_QUOTA - state.mainCount) + Math.max(0, BULK_QUOTA - state.bulkCount);
+        mainQuotaText.innerHTML = currentLang === 'id' ? `Sisa kuota: <strong>${totalLeft}</strong>/${TOTAL_QUOTA} email per hari (reset 00.00)` : `Remaining quota: <strong>${totalLeft}</strong>/${TOTAL_QUOTA} emails per day (resets 00:00)`;
       }
     }
 
@@ -1610,6 +1612,7 @@
     }
 
     function updateBulkUIState() {
+      updateMainQuotaUI();
       if (bulkTimerInterval) { clearInterval(bulkTimerInterval); bulkTimerInterval = null; }
       const now = Date.now();
       if (now < state.bulkCooldownEnd) {

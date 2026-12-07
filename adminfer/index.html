@@ -1,11 +1,19 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<meta name="robots" content="noindex,nofollow">
-<title>GedMail Admin</title>
-<style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex,nofollow">
+  <title>GedMail Admin</title>
+  
+  <!-- Firebase SDK (Realtime Database versi Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+  
+  <!-- Sentry Error Tracking -->
+  
+
+  <style>
     /* ===== CLAY SOFT RESET & FONTS ===== */
     * { margin: 0; padding: 0; box-sizing: border-box; }
     @import url('https://fonts.googleapis.com/css2?family=Quicksand:wght@400;500;600;700&family=DM+Serif+Display&display=swap');
@@ -466,289 +474,1930 @@
     .footer-credit { text-align: center; font-size: 0.85rem; color: var(--text-muted); margin-top: 32px; font-weight: 500; }
     .footer-credit strong { color: var(--text); font-weight: 800; }
   
-    /* ===== ADMIN ===== */
-    .adm-wrap { display:flex; flex-direction:column; align-items:center; text-align:center; }
-    .hero-title { font-size: 3rem; margin: 16px 0 8px; }
-    .adm-card { width:100%; text-align:left; margin-bottom:20px; padding:28px 24px; }
-    .adm-card h3 { font-family:'DM Serif Display',serif; font-size:1.4rem; font-weight:400; margin-bottom:4px; }
-    .adm-card > p { color:var(--text-muted); font-size:.95rem; margin-bottom:18px; }
-    .adm-card .input-group select { flex:1; border:none; background:transparent; padding:18px 20px; font-family:inherit; font-size:1rem; font-weight:600; color:var(--text); outline:none; min-width:0; }
-    .adm-card .input-group select option { color:#222; }
-    .adm-card .input-group.half { flex:1; }
-    .adm-row { display:flex; gap:12px; }
-    .adm-row .input-group { flex:1; min-width:0; }
-    .adm-row .input-group:last-child { flex:0 0 38%; }
-    .err { color:#d9534f; font-size:.9rem; font-weight:700; min-height:1.4em; margin-top:12px; text-align:center; }
-    #log { font-size:.8rem; color:var(--text-muted); margin-top:14px; max-height:120px; overflow:auto; white-space:pre-line; font-weight:600; }
-    .adm-head { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; margin-bottom:16px; }
-    .adm-head h3 { margin:0; }
-    .adm-tools { display:flex; gap:8px; flex-wrap:wrap; }
-    .adm-tools .btn { padding:8px 14px; font-size:.8rem; border-radius:10px; }
-    #list { display:flex; flex-direction:column; gap:12px; }
-    .msg { border:1px solid var(--border); background:var(--surface-2); border-radius:var(--radius-md); padding:14px 16px; margin-top:10px; cursor:pointer; box-shadow:var(--shadow-inset); }
-    .msg pre { white-space:pre-wrap; word-break:break-word; font:inherit; font-size:.85rem; margin-top:10px; }
-    .msg .mu, .mu { color:var(--text-muted); font-size:.85rem; font-weight:600; }
-    .hide { display:none !important; }
-    body { padding-bottom: 60px; }
+    /* ===== ADMIN GATE ===== */
+    #gate { display:none; position:fixed; inset:0; z-index:1000; align-items:center; justify-content:center; padding:20px; }
+    body.locked #gate { display:flex; }
+    body.locked .app-container, body.locked .bottom-nav { display:none !important; }
+    #gate .card { width:100%; max-width:420px; text-align:left; }
+    #gate h3 { font-family:'DM Serif Display',serif; font-size:1.6rem; font-weight:400; margin-bottom:4px; }
+    #gate p.sub { color:var(--text-muted); font-size:.95rem; margin-bottom:20px; }
+    #gate .err { color:#d9534f; font-size:.9rem; font-weight:700; min-height:1.4em; margin-top:14px; text-align:center; }
   </style>
+  <!-- QR Code Library -->
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js"></script>
 </head>
-<body data-theme="light">
+<body data-theme="light" class="locked">
+  <div id="gate">
+    <div class="card">
+      <h3>Verifikasi admin</h3>
+      <p class="sub">Masukkan password dan PIN untuk melanjutkan.</p>
+      <div class="input-group"><input id="gPw" type="password" placeholder="Password" autocomplete="off"></div>
+      <div class="input-group"><input id="gPin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"></div>
+      <div class="action-row" style="margin-top:4px"><button id="gBtn" class="btn btn-primary">Masuk</button></div>
+      <div class="err" id="gErr"></div>
+    </div>
+  </div>
+
   <div class="bg-blob blob-1"></div>
   <div class="bg-blob blob-2"></div>
+  <div id="parallaxBg"></div>
+
   <div class="app-container">
-    <div class="top-controls">
-      <button class="btn btn-outline hide" id="btnOut" style="padding:8px 16px;font-size:.8rem;border-radius:20px;">Keluar</button>
-      <button class="theme-btn-icon" id="themeToggle" aria-label="Tema"><span id="themeIcon"></span></button>
-    </div>
-
-    <div class="adm-wrap">
-      <span class="tag"><div class="logo-g">G</div><span>Panel Admin</span></span>
-      <h1 class="hero-title" id="heroTitle">GedMail</h1>
-    </div>
-
-    <div id="login" class="card adm-card">
-      <h3>Verifikasi admin</h3>
-      <p>Masukkan password dan PIN untuk melanjutkan.</p>
-      <div class="input-group"><input id="pw" type="password" placeholder="Password" autocomplete="off"></div>
-      <div class="input-group"><input id="pin" type="password" inputmode="numeric" placeholder="PIN" autocomplete="off"></div>
-      <div class="action-row"><button id="btnLogin" class="btn btn-primary">Masuk</button></div>
-      <div class="err" id="lerr"></div>
-    </div>
-
-    <div id="panel" class="hide">
-      <div class="card adm-card">
-        <h3>Buat email tanpa batas</h3>
-        <p>Pilih provider dan jumlah, tanpa kuota harian.</p>
-        <div class="adm-row">
-          <div class="input-group"><select id="prov"></select></div>
-          <div class="input-group"><input id="count" type="number" min="1" value="5" placeholder="Jumlah"></div>
+    
+    <!-- ===== VIEW 1: MAIN (Landing + Dashboard) ===== -->
+    <div id="view-main" class="page-view active">
+      <!-- LANDING -->
+      <section id="landing">
+        <div class="top-controls" id="landingTopControls">
+          <!-- Tombol dikelola via JS -->
         </div>
-        <div class="input-group"><input id="prefix" placeholder="Awalan nama (opsional, default: ged)" autocomplete="off" spellcheck="false"></div>
-        <div class="action-row" style="margin-top:4px">
-          <button id="btnGen" class="btn btn-primary">Buat</button>
-          <button id="btnStop" class="btn btn-outline" disabled>Berhenti</button>
-        </div>
-        <div id="log"></div>
-      </div>
 
-      <div class="card adm-card">
-        <div class="adm-head">
-          <h3>Daftar email (<span id="n">0</span>)</h3>
-          <div class="adm-tools">
-            <button class="btn btn-outline" id="btnCopyAll">Salin semua</button>
-            <button class="btn btn-outline" id="btnDl">Unduh .txt</button>
-            <button class="btn btn-outline" id="btnClr" style="color:#d9534f;border-color:#ffcdd2">Hapus</button>
+        <span class="tag">
+          <div class="logo-g">G</div>
+          <span data-i18n="tagline">Email Sementara, Tanpa Ribet</span>
+        </span>
+        
+        <h1 class="hero-title" id="heroTitle">GedMail</h1>
+        
+        <p class="hero-subtitle" data-i18n="heroSubtitle">
+          Untuk pendaftaran, email uji, dan semua jalan memutar kecil internet. 
+          Ambil kotak masuk sekali pakai. Biarkan satu tidur siang yang sebenarnya.
+        </p>
+
+        <div class="badge-row">
+          <span class="badge-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="badgeFree">Gratis untuk digunakan</span></span>
+          <span class="badge-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="badgeNoReg">Tidak ada pendaftaran</span></span>
+          <span class="badge-text"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="badgeOS">Sumber terbuka</span></span>
+        </div>
+
+        <!-- GLOBAL STATS (FIREBASE REALTIME) -->
+        <div class="global-stats">
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+            </div>
+            <div class="stat-value" id="statVisitors">0</div>
+            <div class="stat-label" data-i18n="statVisitors">Pengunjung</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+            </div>
+            <div class="stat-value" id="statUsers">0</div>
+            <div class="stat-label" data-i18n="statUsers">Pengguna</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+            </div>
+            <div class="stat-value" id="statEmails">0</div>
+            <div class="stat-label" data-i18n="statEmails">Email Dibuat</div>
           </div>
         </div>
-        <div id="list"></div>
-      </div>
 
-      <div class="card adm-card hide" id="inbox">
-        <h3 id="ibTitle">Kotak masuk</h3>
-        <div id="ibBody"></div>
+        <div class="card create-box" style="margin-top: 16px;">
+          <h3 data-i18n="createTitle">Buat email sementara Anda</h3>
+          <p data-i18n="createSubtitle">Pilih nama, atau klik nama acak</p>
+
+          <div class="dd-wrap">
+          <div class="input-group">
+            <input type="text" id="usernameInput" placeholder="air-kitten" autocomplete="off" spellcheck="false">
+            <span id="domainSuffix" style="display:none">@auto</span>
+            <select class="domain-select" id="domainSelect" aria-label="Domain" style="display:none"></select>
+            <button type="button" class="dd-btn" id="ddBtn" aria-haspopup="listbox" aria-expanded="false">
+              <span id="ddLabel">@auto</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+          </div>
+          <ul class="dd-menu" id="ddMenu" role="listbox"></ul>
+          </div>
+
+          <div class="action-row">
+            <button id="btnRandom" class="btn btn-outline">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+              <span data-i18n="btnRandomName">Nama acak</span>
+            </button>
+            <button id="btnCreate" class="btn btn-primary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+              <span data-i18n="btnOpenInbox">Kotak masuk terbuka</span>
+            </button>
+          </div>
+
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 20px; text-align: center; font-weight: 600;" data-i18n="noPassword">
+            Tidak ada password yang diperlukan. Email dihapus otomatis.
+          </p>
+
+          <p id="mainQuotaText" class="main-quota-line">
+            Sisa kuota: <strong>25</strong>/25 email per hari (reset 00.00)
+          </p>
+        </div>
+
+        <!-- Info Section (Scrollable Text) -->
+        <div class="info-section">
+          <span style="font-family:'DM Serif Display',serif; font-style:italic; color:var(--text-muted);" data-i18n="shortVersion">versi pendek</span>
+          <h2 data-i18n="howItWorksTitle">Pilih. Terima. Poof.</h2>
+          <div style="display:flex; flex-direction:column; gap:28px;">
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--primary);">01</span>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              </div>
+              <h4 style="margin:12px 0 8px; font-weight:800; font-size:1.15rem;" data-i18n="step1Title">Pilih nama. Kau masuk.</h4>
+              <p style="color:var(--text-muted); font-size:1rem;" data-i18n="step1Desc">Pilih nama atau hasilkan satu. Buka kotak masuk Anda dan mulai menerima email, tanpa akun.</p>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--primary);">02</span>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </div>
+              <h4 style="margin:12px 0 8px; font-weight:800; font-size:1.15rem;" data-i18n="step2Title">Kami mengawasi surat itu.</h4>
+              <p style="color:var(--text-muted); font-size:1rem;" data-i18n="step2Desc">Kotak masuk Anda memeriksa pesan baru secara otomatis. Anda dapat menyegarkan kapan pun Anda perlu.</p>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-family:'DM Serif Display',serif; font-size:1.6rem; color:var(--primary);">03</span>
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color:var(--text-muted);"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </div>
+              <h4 style="margin:12px 0 8px; font-weight:800; font-size:1.15rem;" data-i18n="step3Title">Di sini hari ini. Pergi dalam 3 hari.</h4>
+              <p style="color:var(--text-muted); font-size:1rem;" data-i18n="step3Desc">Email dihapus secara otomatis setelah tiga hari. Bahkan anak kucing kita suka melakukan perjalanan cahaya.</p>
+            </div>
+          </div>
+
+          <hr style="border: none; border-top: 2px dashed var(--border); margin: 40px 0;">
+
+          <span style="font-family:'DM Serif Display',serif; font-style:italic; color:var(--text-muted);" data-i18n="realTimeInbox">memberikan inbox yang nyata dan real time</span>
+          <h2 data-i18n="forTempMail">Untuk email sementara.</h2>
+          
+          <div style="display:flex; flex-wrap:wrap; gap:12px; margin-top: 20px;">
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> <span data-i18n="useQuick">Pendaftar cepat</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg> <span data-i18n="useVerify">Verifikasi email</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg> <span data-i18n="useSpam">Menjaga keluar spam</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2" ry="2"></rect><line x1="8" y1="21" x2="16" y2="21"></line><line x1="12" y1="17" x2="12" y2="21"></line></svg> <span data-i18n="useTest">Menguji aplikasi Anda</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg> <span data-i18n="useNewsletter">Mencoba newsletter</span></span>
+            <span class="badge-text" style="background:var(--surface); border:1px solid var(--border); padding:10px 18px; border-radius:24px; box-shadow:var(--shadow-clay);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path><line x1="7" y1="7" x2="7.01" y2="7"></line></svg> <span data-i18n="useOffer">Satu kali penawaran</span></span>
+          </div>
+
+          <hr style="border: none; border-top: 2px dashed var(--border); margin: 40px 0;">
+          
+          <div class="faq-item">
+            <h4 data-i18n="faq1Q">Apakah itu benar-benar gratis?</h4>
+            <p data-i18n="faq1A">Yap. Tidak ada pendaftaran, tidak ada langganan. Hanya kotak masuk open-source gratis untuk petualangan internet kecil Anda.</p>
+          </div>
+          <div class="faq-item">
+            <h4 data-i18n="faq2Q">Berapa lama email tinggal?</h4>
+            <p data-i18n="faq2A">Email secara otomatis dihapus setelah 3 hari. Simpan apa pun yang Anda butuhkan sebelum berakhir.</p>
+          </div>
+          <div class="faq-item" style="border:none;">
+            <h4 data-i18n="faq3Q">Untuk apa saya menggunakannya?</h4>
+            <p data-i18n="faq3A">Gunakan untuk email sementara yang berisiko rendah. Siapa pun yang tahu alamat dapat membuka kotak masuknya, jadi simpan pesan sensitif di email pribadi Anda.</p>
+          </div>
+        </div>
+
+        <!-- Social Links (Dev) -->
+        <div style="width: 100%; text-align: left; margin-top: 32px;">
+          <h3 style="font-family:'DM Serif Display',serif; font-size:1.8rem; font-weight:400; margin-bottom: 20px;" data-i18n="contactDev">Hubungi Developer</h3>
+          <div class="social-links">
+            <a href="https://wa.me/message/6283178421064?text=Halo+ka,+Apakah+masih+ready+App+Premium+nya" target="_blank" class="social-card">
+              <div class="social-icon wa"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></div>
+              <div class="social-info"><h4 data-i18n="chatOwner">Chat Owner</h4><p data-i18n="chatOwnerDesc">Tanya produk atau kerja sama langsung dengan owner</p></div>
+              <span class="social-btn wa" data-i18n="btnChat">Chat</span>
+            </a>
+            <a href="https://whatsapp.com/channel/0029Vb9nnKOEgGfRWlHgx91B" target="_blank" class="social-card">
+              <div class="social-icon wa-channel"><svg viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg></div>
+              <div class="social-info"><h4 data-i18n="joinChannel">Gabung Saluran WhatsApp</h4><p data-i18n="joinChannelDesc">Info stok baru, promo, dan pengumuman toko</p></div>
+              <span class="social-btn wa-channel" data-i18n="btnJoin">Gabung</span>
+            </a>
+            <a href="https://saweria.co/BlugeddV2" target="_blank" class="social-card">
+              <div class="social-icon saweria">
+                <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M18 8h1a4 4 0 0 1 0 8h-1"></path>
+                  <path d="M2 8h16v9a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4V8z"></path>
+                  <line x1="6" y1="1" x2="6" y2="4"></line>
+                  <line x1="10" y1="1" x2="10" y2="4"></line>
+                  <line x1="14" y1="1" x2="14" y2="4"></line>
+                </svg>
+              </div>
+              <div class="social-info"><h4 data-i18n="treatAdmin">Traktir Admin Kopi</h4><p data-i18n="treatAdminDesc">Dukung GedMail biar tetap hidup dan update</p></div>
+              <span class="social-btn saweria" data-i18n="btnTreat">Traktir</span>
+            </a>
+            <a href="https://tiktok.com/@yt.blugedd" target="_blank" class="social-card">
+              <div class="social-icon tt"><svg viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z"/></svg></div>
+              <div class="social-info"><h4 data-i18n="followTiktok">Ikuti Akun TikTok Kami</h4><p data-i18n="followTiktokDesc">Konten, promo, dan info terbaru dari GedMail</p></div>
+              <span class="social-btn tt" data-i18n="btnFollow">Ikuti</span>
+            </a>
+          </div>
+        </div>
+
+        <!-- Trust & Policy -->
+        <div class="trust-section">
+          <p data-i18n="trustDesc">GedMail dibuat untuk membantu Anda melewati jalan memutar internet dengan aman dan privat. Kami tidak menyimpan riwayat percakapan Anda di server kami.</p>
+          <div class="trust-links">
+            <a id="linkPrivacy" data-i18n="privacyPolicy">Kebijakan Privasi</a>
+            <a id="linkTerms" data-i18n="termsOfService">Syarat Layanan</a>
+            <a id="linkFaq" data-i18n="faqTitle">FAQ</a>
+            <a id="linkAdminOut">Keluar admin</a>
+          </div>
+        </div>
+
+        <div class="footer-credit">
+          <span data-i18n="developedBy">Dikembangkan oleh</span> <strong>BlugeddMC</strong> · GedMail &copy; 2025
+        </div>
+      </section>
+
+      <!-- DASHBOARD -->
+      <section id="dashboard">
+        <div class="dash-header">
+          <div>
+            <h2 data-i18n="inboxTitle">Kotak Masuk</h2>
+          </div>
+          <div style="display: flex; align-items: center; gap: 8px;" id="dashboardHeaderActions">
+            <button id="btnBack" class="btn btn-ghost" style="font-weight: 800; padding: 10px 16px;">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+              <span data-i18n="btnBack">Kembali</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="email-box">
+          <code id="currentEmail">—</code>
+          <button id="btnCopy" class="btn-icon" title="Salin alamat">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          </button>
+          <button id="btnQR" class="btn-icon" title="Tampilkan QR Code">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><rect x="3" y="3" width="7" height="7"></rect><rect x="14" y="3" width="7" height="7"></rect><rect x="14" y="14" width="7" height="7"></rect><rect x="3" y="14" width="7" height="7"></rect></svg>
+          </button>
+        </div>
+
+        <div class="status-line">
+          <span id="providerStatus" class="status-indicator" title="Provider Status"></span>
+          <span id="statusText">—</span>
+          <span class="sep">·</span>
+          <span id="dashExpiry" class="expiry-text" data-expires="0" data-ttl="0"></span>
+        </div>
+        <div class="expiry-bar" id="expiryBar" aria-hidden="true"><i id="expiryFill"></i></div>
+
+        <div class="dash-actions">
+          <button id="btnRandomAddr" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+            <span data-i18n="btnRandomAddr">Alamat acak</span>
+          </button>
+          <button id="btnCustomAddr" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+            <span data-i18n="btnCustomAddr">Alamat khusus</span>
+          </button>
+          <button id="btnReuse" class="btn btn-outline">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/></svg>
+            <span data-i18n="btnReuse">Gunakan kembali</span>
+          </button>
+          <button id="btnDeleteAddr" class="btn btn-outline" style="color:#d9534f;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+            <span data-i18n="btnDeleteAddr">Hapus alamat</span>
+          </button>
+        </div>
+
+        <hr class="divider">
+
+        <div class="inbox-header">
+          <h3 data-i18n="messagesTitle">Pesan</h3>
+          <button id="btnRefresh" class="btn-icon" title="Segarkan">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+          </button>
+        </div>
+        <div id="inboxContainer"></div>
+      </section>
+    </div>
+
+    <!-- ===== VIEW 2: HISTORY ===== -->
+    <div id="view-history" class="page-view">
+      <div class="page-header">
+        <div>
+          <h2 data-i18n="historyTitle">Riwayat Email</h2>
+          <p data-i18n="historySubtitle">Daftar email yang pernah kamu buat</p>
+        </div>
+        <button id="btnClearHistory" class="btn btn-outline" style="color:#d9534f; padding: 10px 16px; font-size: 0.85rem; border-radius: 12px; border-color: #ffcdd2;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span data-i18n="btnDeleteAll">Hapus Semua</span>
+        </button>
+      </div>
+      <ul id="historyList" class="history-list"></ul>
+    </div>
+
+    <!-- ===== VIEW 3: BULK ===== -->
+    <div id="view-bulk" class="page-view">
+      <div class="page-header">
+        <div>
+          <h2 data-i18n="bulkTitle">Buat Email Massal</h2>
+          <p data-i18n="bulkSubtitle">Generate email sekaligus</p>
+        </div>
+        <button id="btnClearBulk" class="btn btn-outline" style="color:#d9534f; padding: 10px 16px; font-size: 0.85rem; border-radius: 12px; border-color: #ffcdd2;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:16px;height:16px;margin-right:4px;"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+          <span data-i18n="btnDeleteAll">Hapus Semua</span>
+        </button>
+      </div>
+      <div class="bulk-header">
+        <span class="bulk-limit" id="bulkLimitText">Mode admin · tanpa batas kuota</span>
+        <input id="bulkCount" type="number" min="1" value="10" aria-label="Jumlah email" style="width:84px;padding:10px 12px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);color:var(--text);font:inherit;font-weight:700;box-shadow:var(--shadow-inset);outline:none;">
+        <button id="btnGenerateBulk" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 12px;">
+          Generate Email
+        </button>
+      </div>
+      <div class="bulk-tools" id="bulkTools" style="display:none">
+        <button id="btnCopyAllBulk" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" data-i18n="copyAll">Salin semua</button>
+        <button id="btnDownloadBulk" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" data-i18n="downloadTxt">Unduh .txt</button>
+      </div>
+      <ul id="bulkList" class="bulk-list"></ul>
+    </div>
+
+  </div>
+
+  <!-- ===== THEME TOGGLE BUTTON (Global) ===== -->
+  <button id="themeToggle" class="theme-btn-icon" title="Ganti Tema" style="display: none;">
+    <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+  </button>
+
+  <!-- ===== BOTTOM NAV ===== -->
+  <nav class="bottom-nav" id="bottomNav">
+    <button class="nav-btn" id="navBulk" title="Buat Email Massal">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>
+    </button>
+    <button class="nav-btn center-btn" id="navCenter" title="Buat Email Baru">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+    </button>
+    <button class="nav-btn" id="navHistory" title="Riwayat">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+    </button>
+  </nav>
+
+  <!-- ===== MESSAGE MODAL ===== -->
+  <div id="modalOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalSubject">Subjek</h3>
+          <div id="modalMeta" class="modal-meta">Dari — Waktu</div>
+        </div>
+        <button id="btnCloseModal" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="modalBody" class="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- ===== QR MODAL ===== -->
+  <div id="qrOverlay" class="modal-overlay">
+    <div class="modal-content" style="max-width: 400px; text-align: center;">
+      <div class="modal-header">
+        <div>
+          <h3>QR Code</h3>
+          <div class="modal-meta">Scan untuk menyalin alamat</div>
+        </div>
+        <button id="btnCloseQR" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body" style="display: flex; justify-content: center; align-items: center; padding: 40px;">
+        <div id="qrCanvas" style="padding: 16px; background: #fff; border-radius: 20px; box-shadow: 0 10px 30px rgba(0,0,0,0.1);"></div>
       </div>
     </div>
   </div>
-<script>
-// ===== Verifikasi (hash PBKDF2, bukan teks asli) =====
-const HASH = '519ac2d3021c892b381bae8150a89737a089ef924e3c83316b6b0a103916a56f';
-const SALT = 'gedmail-adminfer-v1';
-const $ = id => document.getElementById(id);
-const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
 
-async function derive(pw, pin) {
-  const enc = new TextEncoder();
-  const key = await crypto.subtle.importKey('raw', enc.encode(pw + '\u0000' + pin), 'PBKDF2', false, ['deriveBits']);
-  return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: enc.encode(SALT), iterations: 100000 }, key, 256));
-}
+  <!-- ===== CUSTOM INPUT MODAL ===== -->
+  <div id="inputOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 data-i18n="modalCustomAddrTitle">Ubah Alamat Email</h3>
+          <div class="modal-meta" data-i18n="modalCustomAddrDesc">Masukkan nama email baru</div>
+        </div>
+        <button id="btnCloseInput" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="input-modal-body">
+        <input type="text" id="customNameInput" placeholder="Ketik nama email..." autocomplete="off">
+        <div class="input-modal-actions">
+          <button id="btnCancelInput" class="btn btn-ghost" style="font-weight:800;" data-i18n="btnCancel">Batal</button>
+          <button id="btnSaveInput" class="btn btn-primary" style="padding: 12px 24px;" data-i18n="btnSave">Simpan</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-function showPanel(ok) {
-  $('btnOut').classList.toggle('hide', !ok);
-  $('login').classList.toggle('hide', ok);
-  $('panel').classList.toggle('hide', !ok);
-  if (ok) { renderList(); }
-}
+  <!-- ===== POLICY / TERMS MODAL ===== -->
+  <div id="policyOverlay" class="modal-overlay">
+    <div class="modal-content">
+      <div class="modal-header">
+        <div>
+          <h3 id="policyTitle">Kebijakan Privasi</h3>
+          <div class="modal-meta" data-i18n="lastUpdated">Terakhir diperbarui: Hari ini</div>
+        </div>
+        <button id="btnClosePolicy" class="btn-icon" style="flex-shrink:0;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" style="width:20px;height:20px;"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div id="policyBody" class="modal-body">
+        <!-- Konten diisi via JS -->
+      </div>
+    </div>
+  </div>
 
-$('btnLogin').onclick = async () => {
-  const lock = +localStorage.getItem('gedadm-lock') || 0;
-  if (Date.now() < lock) { $('lerr').textContent = 'Terlalu banyak percobaan. Coba lagi ' + Math.ceil((lock - Date.now()) / 1000) + ' detik lagi.'; return; }
-  $('lerr').textContent = 'Memeriksa...';
-  let h = '';
-  try { h = await derive($('pw').value, $('pin').value); } catch (e) { $('lerr').textContent = 'Browser tidak mendukung (butuh HTTPS).'; return; }
-  if (h === HASH) {
-    sessionStorage.setItem('gedadm-ok', '1'); localStorage.setItem('gedadm-fail', '0');
-    $('pw').value = ''; $('pin').value = ''; $('lerr').textContent = ''; showPanel(true);
-  } else {
-    const f = (+localStorage.getItem('gedadm-fail') || 0) + 1;
-    localStorage.setItem('gedadm-fail', f);
-    if (f >= 5) { localStorage.setItem('gedadm-lock', Date.now() + 60000); localStorage.setItem('gedadm-fail', '0'); }
-    $('lerr').textContent = 'Password atau PIN salah.';
-  }
-};
-$('pin').addEventListener('keydown', e => { if (e.key === 'Enter') $('btnLogin').click(); });
-$('btnOut').onclick = () => { sessionStorage.removeItem('gedadm-ok'); showPanel(false); };
+  <div id="toast" class="toast"></div>
 
-// ===== Provider =====
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const rnd = n => Array.from(crypto.getRandomValues(new Uint8Array(n)), x => 'abcdefghijklmnopqrstuvwxyz0123456789'[x % 36]).join('');
-async function jf(url, opts) {
-  const r = await fetch(url, opts);
-  if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.json();
-}
-function mailTm(name, base) {
-  const J = { 'Content-Type': 'application/json' }, A = t => ({ Authorization: 'Bearer ' + t });
-  return {
-    name,
-    async create(u) {
-      const d = await jf(base + '/domains');
-      const list = Array.isArray(d) ? d : (d['hydra:member'] || []);
-      const dom = (list.find(v => v.isActive !== false && !v.isPrivate) || list[0]).domain;
-      const address = u + '@' + dom, password = rnd(12) + 'Aa1!';
-      await jf(base + '/accounts', { method: 'POST', headers: J, body: JSON.stringify({ address, password }) });
-      const t = await jf(base + '/token', { method: 'POST', headers: J, body: JSON.stringify({ address, password }) });
-      return { address, token: t.token };
-    },
-    async list(token) {
-      const d = await jf(base + '/messages', { headers: A(token) });
-      return (Array.isArray(d) ? d : (d['hydra:member'] || [])).map(m => ({ id: m.id, from: (m.from && m.from.address) || '?', subject: m.subject, intro: m.intro }));
-    },
-    async read(token, id) { const d = await jf(base + '/messages/' + id, { headers: A(token) }); return d.text || ''; }
-  };
-}
-function grab(domain) {
-  const B = 'https://grabmail.io/api/v1';
-  return {
-    name: 'GrabMail @' + domain,
-    async create(u) {
-      if (!/^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$/.test(u)) throw new Error('Nama tidak valid');
-      const address = u + '@' + domain;
-      await jf(B + '/mailbox?address=' + encodeURIComponent(address));
-      await sleep(1100);
-      return { address, token: address };
-    },
-    async list(token) {
-      const d = await jf(B + '/mailbox?address=' + encodeURIComponent(token));
-      return (d.messages || []).map(m => ({ id: m.id, from: m.from || '?', subject: m.subject, intro: m.subject }));
-    },
-    async read(token, id) { const d = await jf(B + '/message/' + encodeURIComponent(id) + '?mailbox=' + encodeURIComponent(token)); return d.text || ''; }
-  };
-}
-const guerrilla = {
-  name: 'Guerrilla Mail',
-  async create(u) {
-    const s = 'https://api.guerrillamail.com/ajax.php?site=sharklasers.com&lang=en&';
-    const d1 = await jf(s + 'f=get_email_address');
-    const d2 = await jf(s + 'f=set_email_user&email_user=' + encodeURIComponent(u) + '&sid_token=' + d1.sid_token);
-    if (!d2.email_addr) throw new Error('Ditolak');
-    return { address: d2.email_addr, token: d2.sid_token || d1.sid_token };
-  },
-  async list(token) {
-    const d = await jf('https://api.guerrillamail.com/ajax.php?f=check_email&seq=9999&sid_token=' + token);
-    return (d.list || []).map(m => ({ id: m.mail_id, from: m.mail_from, subject: m.mail_subject, intro: m.mail_excerpt }));
-  },
-  async read(token, id) {
-    const d = await jf('https://api.guerrillamail.com/ajax.php?f=fetch_email&email_id=' + id + '&sid_token=' + token);
-    return (d.mail_body || '').replace(/<[^>]*>?/gm, '');
-  }
-};
-const providers = [mailTm('Mail.tm', 'https://api.mail.tm'), mailTm('Mail.gw', 'https://api.mail.gw'), guerrilla, grab('grabmail.io'), grab('mixozia.com'), grab('linqmail.com')];
-providers.forEach((p, i) => $('prov').add(new Option(p.name, i)));
-
-// ===== Penyimpanan daftar =====
-let emails = [];
-try { emails = JSON.parse(localStorage.getItem('gedadm-emails') || '[]'); } catch (e) {}
-const save = () => { try { localStorage.setItem('gedadm-emails', JSON.stringify(emails)); } catch (e) {} };
-
-function renderList() {
-  $('n').textContent = emails.length;
-  const box = $('list'); box.textContent = '';
-  if (!emails.length) { box.innerHTML = '<p class="mu">Belum ada email.</p>'; return; }
-  emails.forEach((e, i) => {
-    const row = document.createElement('div'); row.className = 'history-item';
-    const info = document.createElement('div'); info.className = 'history-info';
-    const a = document.createElement('div'); a.className = 'history-email'; a.textContent = e.address;
-    const s = document.createElement('div'); s.className = 'history-provider'; s.textContent = e.provider;
-    info.append(a, s);
-    const act = document.createElement('div'); act.className = 'history-actions';
-    const bo = document.createElement('button'); bo.className = 'btn btn-primary'; bo.style.cssText = 'padding:8px 14px;font-size:.8rem;border-radius:10px'; bo.textContent = 'Inbox'; bo.onclick = () => openInbox(i);
-    const bc = document.createElement('button'); bc.className = 'btn btn-outline'; bc.style.cssText = 'padding:8px 14px;font-size:.8rem;border-radius:10px'; bc.textContent = 'Salin'; bc.onclick = () => { navigator.clipboard.writeText(e.address); bc.textContent = 'OK'; setTimeout(() => bc.textContent = 'Salin', 900); };
-    act.append(bo, bc); row.append(info, act); box.appendChild(row);
-  });
-}
-
-// ===== Pembuatan tanpa batas =====
-let stop = false;
-const log = t => { const l = $('log'); l.textContent = t + '\n' + l.textContent; };
-$('btnStop').onclick = () => { stop = true; };
-$('btnGen').onclick = async () => {
-  const p = providers[+$('prov').value];
-  const total = Math.max(1, parseInt($('count').value) || 1);
-  const prefix = ($('prefix').value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '') || 'ged');
-  stop = false; $('btnGen').disabled = true; $('btnStop').disabled = false; $('log').textContent = '';
-  let ok = 0, fail = 0;
-  for (let i = 0; i < total && !stop; i++) {
+  <script>
+    // ============================================================
+    // SENTRY TELEMETRY (Ganti DSN dengan milik lo)
+    // ============================================================
     try {
-      const r = await p.create(prefix + '-' + rnd(6));
-      emails.unshift({ address: r.address, token: r.token, provider: p.name, pi: +$('prov').value, at: Date.now() });
-      save(); renderList(); ok++;
-      log('✓ ' + r.address + ' (' + (i + 1) + '/' + total + ')');
-    } catch (e) {
-      fail++; log('✗ gagal: ' + e.message);
-      if (/429/.test(e.message)) await sleep(4000);
-      if (fail >= 5 && ok === 0) { log('Terlalu banyak gagal, dihentikan.'); break; }
+      Sentry.init({
+        dsn: "https://dummy@o0.ingest.sentry.io/0", // Ganti dengan DSN asli lo
+        tracesSampleRate: 0.1,
+        ignoreErrors: ["ResizeObserver loop limit exceeded"]
+      });
+    } catch(e) { console.warn("Sentry not initialized: Invalid DSN"); }
+
+    // ============================================================
+    // I18N TRANSLATIONS
+    // ============================================================
+    const i18n = {
+      id: {
+        tagline: "Email Sementara, Tanpa Ribet",
+        heroSubtitle: "Untuk pendaftaran, email uji, dan semua jalan memutar kecil internet. Ambil kotak masuk sekali pakai. Biarkan satu tidur siang yang sebenarnya.",
+        badgeFree: "Gratis untuk digunakan", badgeNoReg: "Tidak ada pendaftaran", badgeOS: "Sumber terbuka",
+        statVisitors: "Pengunjung", statUsers: "Pengguna", statEmails: "Email Dibuat",
+        createTitle: "Buat email sementara Anda", createSubtitle: "Pilih nama, atau klik nama acak",
+        btnRandomName: "Nama acak", btnOpenInbox: "Kotak masuk terbuka", noPassword: "Tidak ada password yang diperlukan. Email dihapus otomatis.",
+        shortVersion: "versi pendek", howItWorksTitle: "Pilih. Terima. Poof.",
+        step1Title: "Pilih nama. Kau masuk.", step1Desc: "Pilih nama atau hasilkan satu. Buka kotak masuk Anda dan mulai menerima email, tanpa akun.",
+        step2Title: "Kami mengawasi surat itu.", step2Desc: "Kotak masuk Anda memeriksa pesan baru secara otomatis. Anda dapat menyegarkan kapan pun Anda perlu.",
+        step3Title: "Di sini hari ini. Pergi dalam 3 hari.", step3Desc: "Email dihapus secara otomatis setelah tiga hari. Bahkan anak kucing kita suka melakukan perjalanan cahaya.",
+        realTimeInbox: "memberikan inbox yang nyata dan real time", forTempMail: "Untuk email sementara.",
+        useQuick: "Pendaftar cepat", useVerify: "Verifikasi email", useSpam: "Menjaga keluar spam", useTest: "Menguji aplikasi Anda", useNewsletter: "Mencoba newsletter", useOffer: "Satu kali penawaran",
+        faq1Q: "Apakah itu benar-benar gratis?", faq1A: "Yap. Tidak ada pendaftaran, tidak ada langganan. Hanya kotak masuk open-source gratis untuk petualangan internet kecil Anda.",
+        faq2Q: "Berapa lama email tinggal?", faq2A: "Email secara otomatis dihapus setelah 3 hari. Simpan apa pun yang Anda butuhkan sebelum berakhir.",
+        faq3Q: "Untuk apa saya menggunakannya?", faq3A: "Gunakan untuk email sementara yang berisiko rendah. Siapa pun yang tahu alamat dapat membuka kotak masuknya, jadi simpan pesan sensitif di email pribadi Anda.",
+        contactDev: "Hubungi Developer", chatOwner: "Chat Owner", chatOwnerDesc: "Tanya produk atau kerja sama langsung dengan owner", btnChat: "Chat",
+        joinChannel: "Gabung Saluran WhatsApp", joinChannelDesc: "Info stok baru, promo, dan pengumuman toko", btnJoin: "Gabung",
+        treatAdmin: "Traktir Admin Kopi", treatAdminDesc: "Dukung GedMail biar tetap hidup dan update", btnTreat: "Traktir",
+        followTiktok: "Ikuti Akun TikTok Kami", followTiktokDesc: "Konten, promo, dan info terbaru dari GedMail", btnFollow: "Ikuti",
+        trustDesc: "GedMail dibuat untuk membantu Anda melewati jalan memutar internet dengan aman dan privat. Kami tidak menyimpan riwayat percakapan Anda di server kami.",
+        privacyPolicy: "Kebijakan Privasi", termsOfService: "Syarat Layanan", developedBy: "Dikembangkan oleh",
+        inboxTitle: "Kotak Masuk", btnBack: "Kembali", btnRandomAddr: "Alamat acak", btnCustomAddr: "Alamat khusus", btnReuse: "Gunakan kembali", btnDeleteAddr: "Hapus alamat", messagesTitle: "Pesan",
+        historyTitle: "Riwayat Email", historySubtitle: "Daftar email yang pernah kamu buat", btnDeleteAll: "Hapus Semua",
+        bulkTitle: "Buat Email Massal", bulkSubtitle: "Generate email sekaligus",
+        modalCustomAddrTitle: "Ubah Alamat Email", modalCustomAddrDesc: "Masukkan nama email baru", btnCancel: "Batal", btnSave: "Simpan", lastUpdated: "Terakhir diperbarui: Hari ini", faqTitle: "FAQ", copyAll: "Salin semua", downloadTxt: "Unduh .txt", toastAllCopied: "Semua alamat disalin!", copyCodeBtn: "Salin kode", otpDetected: "Kode Verifikasi / OTP Terdeteksi", attachmentsLabel: "Lampiran", download: "Unduh", safeNote: "Gambar dan pelacak diblokir. Link terbuka di tab baru, periksa dulu sebelum mengklik.", showImages: "Tampilkan Gambar (Buka Blokir)", fromLabel: "Dari", noSubject: "(tanpa subjek)", emptyMsg: "Pesan kosong.", autoOpt: "otomatis", randomOnly: "acak", attFail: "Gagal mengunduh lampiran",
+        noMessages: "Belum ada pesan", noMessagesDesc: "Pesan baru akan langsung muncul di sini begitu tiba.",
+        emptyHistory: "Belum ada riwayat email.", emptyBulk: "Belum ada email yang di-generate.",
+        active: "Aktif", expired: "Kedaluwarsa", open: "Buka", delete: "Hapus", copy: "Salin",
+        toastCopied: "Alamat disalin!", toastClipboardCleared: "Clipboard dibersihkan demi keamanan.", toastOtpCopied: "Kode OTP disalin!",
+        toastErrorProvider: "Semua server gagal. Coba lagi nanti.", toastSuccess: "Berhasil via", toastQuotaExhausted: "Kuota habis. Reset otomatis pukul 00.00.",
+        expiresIn: "Kedaluwarsa dalam", expiredLabel: "Kedaluwarsa", toastSessionDeleted: "Sesi dihapus", toastRestored: "Sesi dipulihkan!", toastInvalidName: "Nama tidak valid"
+      },
+      en: {
+        tagline: "Temporary Email, No Hassle",
+        heroSubtitle: "For sign-ups, test emails, and all the little detours of the internet. Grab a disposable inbox. Let one actual nap happen.",
+        badgeFree: "Free to use", badgeNoReg: "No registration", badgeOS: "Open source",
+        statVisitors: "Visitors", statUsers: "Users", statEmails: "Emails Created",
+        createTitle: "Create your temporary email", createSubtitle: "Pick a name, or tap random name",
+        btnRandomName: "Random name", btnOpenInbox: "Open inbox", noPassword: "No password required. Emails are deleted automatically.",
+        shortVersion: "short version", howItWorksTitle: "Pick. Receive. Poof.",
+        step1Title: "Pick a name. You're in.", step1Desc: "Choose a name or generate one. Open your inbox and start receiving emails, no account needed.",
+        step2Title: "We watch the mail.", step2Desc: "Your inbox checks for new messages automatically. You can refresh whenever you need to.",
+        step3Title: "Here today. Gone in 3 days.", step3Desc: "Emails are deleted automatically after three days. Even our kittens like a little light travel.",
+        realTimeInbox: "providing real and real-time inboxes", forTempMail: "For temporary emails.",
+        useQuick: "Quick sign-ups", useVerify: "Email verification", useSpam: "Keep spam out", useTest: "Test your app", useNewsletter: "Try newsletters", useOffer: "One-time offers",
+        faq1Q: "Is it really free?", faq1A: "Yep. No sign-ups, no subscriptions. Just a free open-source inbox for your little internet adventures.",
+        faq2Q: "How long do emails stay?", faq2A: "Emails are automatically deleted after 3 days. Save anything you need before it's gone.",
+        faq3Q: "What do I use it for?", faq3A: "Use it for low-risk temporary emails. Anyone who knows the address can open the inbox, so keep sensitive messages in your personal email.",
+        contactDev: "Contact Developer", chatOwner: "Chat Owner", chatOwnerDesc: "Ask about products or collaborate directly with the owner", btnChat: "Chat",
+        joinChannel: "Join WhatsApp Channel", joinChannelDesc: "New stock info, promos, and store announcements", btnJoin: "Join",
+        treatAdmin: "Buy Admin a Coffee", treatAdminDesc: "Support GedMail to keep it alive and updated", btnTreat: "Treat",
+        followTiktok: "Follow our TikTok", followTiktokDesc: "Content, promos, and the latest info from GedMail", btnFollow: "Follow",
+        trustDesc: "GedMail is built to help you navigate internet detours safely and privately. We do not store your conversation history on our servers.",
+        privacyPolicy: "Privacy Policy", termsOfService: "Terms of Service", developedBy: "Developed by",
+        inboxTitle: "Inbox", btnBack: "Back", btnRandomAddr: "Random address", btnCustomAddr: "Custom address", btnReuse: "Reuse", btnDeleteAddr: "Delete address", messagesTitle: "Messages",
+        historyTitle: "Email History", historySubtitle: "List of emails you've created", btnDeleteAll: "Delete All",
+        bulkTitle: "Bulk Create Emails", bulkSubtitle: "Generate emails at once",
+        modalCustomAddrTitle: "Change Email Address", modalCustomAddrDesc: "Enter a new email name", btnCancel: "Cancel", btnSave: "Save", lastUpdated: "Last updated: Today", faqTitle: "FAQ", copyAll: "Copy all", downloadTxt: "Download .txt", toastAllCopied: "All addresses copied!", copyCodeBtn: "Copy code", otpDetected: "Verification / OTP Code Detected", attachmentsLabel: "Attachments", download: "Download", safeNote: "Images and trackers are blocked. Links open in a new tab, check them before clicking.", showImages: "Show Images (Unblock)", fromLabel: "From", noSubject: "(no subject)", emptyMsg: "Empty message.", autoOpt: "auto", randomOnly: "random", attFail: "Failed to download attachment",
+        noMessages: "No messages yet", noMessagesDesc: "New messages will appear here as soon as they arrive.",
+        emptyHistory: "No email history yet.", emptyBulk: "No generated emails yet.",
+        active: "Active", expired: "Expired", open: "Open", delete: "Delete", copy: "Copy",
+        toastCopied: "Address copied!", toastClipboardCleared: "Clipboard cleared for security.", toastOtpCopied: "OTP code copied!",
+        toastErrorProvider: "All servers failed. Try again later.", toastSuccess: "Success via", toastQuotaExhausted: "Quota exhausted. Auto reset at 00:00.",
+        expiresIn: "Expires in", expiredLabel: "Expired", toastSessionDeleted: "Session deleted", toastRestored: "Session restored!", toastInvalidName: "Invalid name"
+      }
+    };
+
+    let currentLang = localStorage.getItem('gedmail-lang') || (navigator.language.startsWith('en') ? 'en' : 'id');
+
+    function applyLanguage(lang) {
+      currentLang = lang;
+      localStorage.setItem('gedmail-lang', lang);
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (i18n[lang] && i18n[lang][key]) {
+          if (el.tagName === 'INPUT' && el.hasAttribute('placeholder')) {
+            el.placeholder = i18n[lang][key];
+          } else {
+            el.textContent = i18n[lang][key];
+          }
+        }
+      });
+      updateMainQuotaUI();
+      updateBulkUIState();
+      if (typeof renderPolicy === 'function') renderPolicy();
+      try { buildDomainSelect(); } catch (e) {}
+      // Hanya segarkan teks di tampilan yang sedang terbuka, JANGAN pindah halaman
+      try {
+        if (dashboard.classList.contains('active')) renderMessages();
+        if (viewHistory.classList.contains('active')) renderHistory();
+        if (viewBulk.classList.contains('active')) renderBulk();
+      } catch (e) { /* view belum siap saat inisialisasi */ }
     }
-    await sleep(600);
-  }
-  log('Selesai: ' + ok + ' berhasil, ' + fail + ' gagal.');
-  $('btnGen').disabled = false; $('btnStop').disabled = true;
-};
 
-// ===== Aksi daftar =====
-const addrs = () => emails.map(e => e.address).join('\n');
-$('btnCopyAll').onclick = () => navigator.clipboard.writeText(addrs());
-$('btnDl').onclick = () => {
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([addrs()], { type: 'text/plain' }));
-  a.download = 'gedmail-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click();
-};
-$('btnClr').onclick = () => { if (emails.length && confirm('Hapus semua daftar email dari perangkat ini?')) { emails = []; save(); renderList(); $('inbox').classList.add('hide'); } };
+    // ============================================================
+    // FIREBASE KONFIGURASI & STATS
+    // ============================================================
+    const firebaseConfig = {
+      apiKey: "AIzaSyAMi9yos7vWNbn7crqSbUM3zXfvHD5eDBY",
+      authDomain: "gedadm-6afec.firebaseapp.com",
+      projectId: "gedadm-6afec",
+      storageBucket: "gedadm-6afec.firebasestorage.app",
+      messagingSenderId: "991397026888",
+      appId: "1:991397026888:web:c4479fd9bb9d0c24e34c7d",
+      measurementId: "G-5F70ZVG4EY",
+      databaseURL: "https://gedmail-6afec-default-rtdb.asia-southeast1.firebasedatabase.app"
+    };
 
-// ===== Inbox =====
-async function openInbox(i) {
-  const e = emails[i], p = providers[e.pi];
-  $('inbox').classList.remove('hide'); $('ibTitle').textContent = 'Inbox: ' + e.address;
-  const body = $('ibBody'); body.textContent = 'Memuat...';
-  try {
-    const msgs = await p.list(e.token);
-    body.textContent = '';
-    if (!msgs.length) { body.innerHTML = '<p class="mu">Belum ada pesan.</p>'; return; }
-    msgs.forEach(m => {
-      const d = document.createElement('div'); d.className = 'msg';
-      const t = document.createElement('strong'); t.textContent = m.subject || '(tanpa subjek)';
-      const f = document.createElement('div'); f.className = 'mu'; f.textContent = m.from;
-      const pre = document.createElement('pre'); pre.className = 'hide';
-      d.append(t, f, pre);
-      d.onclick = async () => {
-        if (!pre.classList.contains('hide')) { pre.classList.add('hide'); return; }
-        pre.textContent = 'Memuat...'; pre.classList.remove('hide');
-        try { pre.textContent = (await p.read(e.token, m.id)) || m.intro || '(kosong)'; } catch (x) { pre.textContent = 'Gagal: ' + x.message; }
+    if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+    const statsRef = db.ref('stats');
+
+    function initFirebaseStats() {
+      if (false) {
+        statsRef.child('visitors').transaction((currentCount) => (currentCount || 0) + 1)
+          .then(() => sessionStorage.setItem('gedmail_visited', 'true'))
+          .catch(err => console.error("Gagal update visitor:", err));
+      }
+
+      statsRef.on('value', (snapshot) => {
+        const data = snapshot.val() || { visitors: 0, users: 0, emails: 0 };
+        document.getElementById('statVisitors').textContent = (data.visitors || 0).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US');
+        document.getElementById('statUsers').textContent = (data.users || 0).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US');
+        document.getElementById('statEmails').textContent = (data.emails || 0).toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US');
+      }, (error) => console.error("Gagal memuat stats:", error));
+    }
+
+    function incrementUserCount() { return;
+      statsRef.child('users').transaction((c) => (c || 0) + 1).catch(console.error);
+    }
+
+    function incrementEmailCount(amount = 1) { return;
+      statsRef.child('emails').transaction((c) => (c || 0) + amount).catch(console.error);
+    }
+
+    function markActiveUser() { return;
+      if (!sessionStorage.getItem('gedmail_user_counted')) {
+        incrementUserCount();
+        sessionStorage.setItem('gedmail_user_counted', 'true');
+      }
+    }
+
+    // ============================================================
+    // PROVIDER ADAPTERS
+    // ============================================================
+    const guerrillaProvider = {
+      name: 'Guerrilla Mail', domain: 'sharklasers.com', ttl: 60 * 60 * 1000,
+      async create(username) {
+        // Langkah 1: buat sesi. Langkah 2: set_email_user untuk nama custom
+        const r1 = await fetch('https://api.guerrillamail.com/ajax.php?f=get_email_address&lang=en&site=sharklasers.com');
+        if (!r1.ok) throw new Error('Gagal terhubung');
+        const d1 = await r1.json();
+        const r2 = await fetch(`https://api.guerrillamail.com/ajax.php?f=set_email_user&email_user=${encodeURIComponent(username)}&lang=en&site=sharklasers.com&sid_token=${d1.sid_token}`);
+        if (!r2.ok) throw new Error('Gagal set nama');
+        const d2 = await r2.json();
+        if (!d2.email_addr || d2.email_addr === 'false') throw new Error('Alamat ditolak');
+        return { token: d2.sid_token || d1.sid_token, address: d2.email_addr };
+      },
+      async getMessages(token) {
+        const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=check_email&seq=9999&sid_token=${token}`);
+        if (!res.ok) throw new Error('Gagal memuat pesan');
+        const data = await res.json();
+        return (data.list || []).map(item => ({ id: item.mail_id, from: item.mail_from, subject: item.mail_subject, intro: item.mail_excerpt, createdAt: item.mail_timestamp * 1000 }));
+      },
+      async getMessageDetail(token, id) {
+        const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=fetch_email&email_id=${id}&sid_token=${token}`);
+        if (!res.ok) throw new Error('Gagal memuat isi');
+        const data = await res.json();
+        return { subject: data.mail_subject, from: data.mail_from, createdAt: data.mail_timestamp * 1000, html: data.mail_body, text: data.mail_body.replace(/<[^>]*>?/gm, ''), attachments: (Array.isArray(data.att_info) ? data.att_info : []).map(a => ({ name: a.f, type: a.t, size: null, url: `https://api.guerrillamail.com/ajax.php?f=get_att&email_id=${id}&part_id=${a.p}&sid_token=${token}` })) };
+      },
+      async delete(token) { await fetch(`https://api.guerrillamail.com/ajax.php?f=forget_me&sid_token=${token}`); }
+    };
+
+    // ---------- Helper jaringan: timeout + pesan error jelas ----------
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    async function mfetch(url, opts = {}, ms = 15000) {
+      if (!navigator.onLine) throw new Error('Tidak ada koneksi internet');
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+      try { return await fetch(url, { ...opts, signal: c.signal }); }
+      catch (e) { throw new Error(e.name === 'AbortError' ? 'timeout' : 'Gagal terhubung ke server penyedia (jaringan terputus atau diblokir)'); }
+      finally { clearTimeout(t); }
+    }
+    async function apiErr(res, what) {
+      let d = ''; try { d = (await res.text()).replace(/\s+/g, ' ').slice(0, 100); } catch (e) {}
+      const hint = res.status === 429 ? 'Terlalu banyak permintaan, coba lagi sebentar' : (res.status >= 500 ? 'Server penyedia sedang gangguan' : '');
+      return new Error(`${what} (${res.status})${hint ? ' - ' + hint : (d ? ' ' + d : '')}`);
+    }
+
+    // Mail.tm & Mail.gw memakai API yang sama; domain wajib dari endpoint /domains
+    async function getDomain(base) {
+      const r = await mfetch(base + '/domains');
+      if (!r.ok) throw await apiErr(r, 'Ambil domain gagal');
+      const d = await r.json();
+      const list = Array.isArray(d) ? d : (d['hydra:member'] || d.member || []);
+      const x = list.find(v => v.isActive !== false && !v.isPrivate) || list[0];
+      if (!x || !x.domain) throw new Error('Tidak ada domain tersedia');
+      return x.domain;
+    }
+
+    function makeMailTmApi(name, base) {
+      const auth = (t) => ({ Authorization: `Bearer ${t}` });
+      const json = { 'Content-Type': 'application/json' };
+      return {
+        name, domain: base.replace('https://api.', ''), ttl: 24 * 60 * 60 * 1000,
+        async create(username) {
+          const domain = await getDomain(base);
+          const password = randomString(12) + 'Aa1!';
+          const address = `${username}@${domain}`;
+          const rc = await mfetch(base + '/accounts', { method: 'POST', headers: json, body: JSON.stringify({ address, password }) });
+          if (!rc.ok) throw await apiErr(rc, rc.status === 422 ? 'Nama dipakai/tidak valid' : (rc.status === 429 ? 'Terlalu banyak request' : 'Buat akun gagal'));
+          const account = await rc.json();
+          let rt = null;
+          for (let i = 0; i < 3; i++) {
+            rt = await mfetch(base + '/token', { method: 'POST', headers: json, body: JSON.stringify({ address, password }) });
+            if (rt.ok) break;
+            await sleep(700);
+          }
+          if (!rt || !rt.ok) throw await apiErr(rt, 'Token gagal');
+          const td = await rt.json();
+          return { token: td.token, address, accountId: account.id };
+        },
+        async getMessages(token) {
+          const res = await mfetch(base + '/messages', { headers: auth(token) });
+          if (!res.ok) throw await apiErr(res, 'Gagal memuat pesan');
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data['hydra:member'] || []);
+          return list.map(item => ({ id: item.id, from: (item.from && item.from.address) || '?', subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime(), hasAtt: !!item.hasAttachments }));
+        },
+        async getMessageDetail(token, id) {
+          const res = await mfetch(`${base}/messages/${id}`, { headers: auth(token) });
+          if (!res.ok) throw await apiErr(res, 'Gagal memuat isi');
+          const data = await res.json();
+          return { subject: data.subject, from: data.from && data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: base + a.downloadUrl, headers: auth(token) })) };
+        },
+        async delete(token, accountId) {
+          if (accountId) { try { await mfetch(`${base}/accounts/${accountId}`, { method: 'DELETE', headers: auth(token) }); } catch (e) {} }
+        }
       };
-      body.appendChild(d);
+    }
+
+    // GrabMail: tanpa API key, tanpa akun. Nama bebas, kotak masuk "ada" begitu surat masuk.
+    function makeGrabMail(domain) {
+      const B = 'https://grabmail.io/api/v1';
+      const q = (o) => new URLSearchParams(o).toString();
+      const get = async (url) => {
+        let r = await mfetch(url);
+        if (r.status === 429) {
+          const ra = Math.min(parseInt(r.headers.get('Retry-After') || '2', 10) || 2, 5);
+          await sleep(ra * 1000 + 200); r = await mfetch(url);
+        }
+        return r;
+      };
+      return {
+        name: `GrabMail @${domain}`, domain, ttl: 5 * 24 * 60 * 60 * 1000, pollMs: 20000,
+        async create(username) {
+          if (!/^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$/.test(username)) throw new Error('Nama tidak valid (huruf/angka/. _ - +, awal & akhir harus huruf/angka)');
+          const address = `${username}@${domain}`;
+          const r = await get(`${B}/mailbox?${q({ address })}`); // tes koneksi
+          if (!r.ok) throw await apiErr(r, 'GrabMail gagal');
+          await sleep(1100); // batas GrabMail: 1 baca/detik per alamat
+          return { token: address, address };
+        },
+        async getMessages(token) {
+          const r = await get(`${B}/mailbox?${q({ address: token })}`);
+          if (!r.ok) throw await apiErr(r, 'Gagal memuat pesan');
+          const d = await r.json();
+          return (d.messages || []).map(m => ({ id: m.id, from: m.from || '?', subject: m.subject, intro: m.subject, createdAt: Date.parse(m.date), hasAtt: (m.attachments || 0) > 0 }));
+        },
+        async getMessageDetail(token, id) {
+          const r = await get(`${B}/message/${encodeURIComponent(id)}?${q({ mailbox: token })}`);
+          if (!r.ok) throw await apiErr(r, 'Gagal memuat isi');
+          const d = await r.json();
+          const atts = Array.isArray(d.attachments) ? d.attachments : [];
+          return { subject: d.subject, from: d.from, createdAt: Date.parse(d.date), html: d.html || '', text: d.text || '', attachments: atts.map(a => ({ name: a.filename || a.name || 'file', size: a.size || null, type: a.content_type || a.type || '', url: a.url ? new URL(a.url, 'https://grabmail.io').href : `${B}/attachment/${encodeURIComponent(a.id)}?${q({ mailbox: token })}` })) };
+        },
+        async delete() { return; }
+      };
+    }
+
+    const mailTmProvider = makeMailTmApi('Mail.tm', 'https://api.mail.tm');
+    const mailGwProvider = makeMailTmApi('Mail.gw', 'https://api.mail.gw');
+    const providers = [mailTmProvider, mailGwProvider, guerrillaProvider, makeGrabMail('grabmail.io'), makeGrabMail('mixozia.com'), makeGrabMail('linqmail.com')];
+
+    // ============================================================
+    // STATE & DOM
+    // ============================================================
+    const COOLDOWN_MS = 24 * 60 * 60 * 1000;
+
+    // Kuota di-reset otomatis setiap pukul 00.00 waktu lokal user (tiap daerah)
+    function todayKey() {
+      const d = new Date();
+      return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+    }
+    function nextMidnight() {
+      const d = new Date(); d.setHours(24, 0, 0, 0); return d.getTime();
+    }
+    function resetQuotaIfNewDay() {
+      if (localStorage.getItem('gedadm-quota-day') === todayKey()) return false;
+      localStorage.setItem('gedadm-quota-day', todayKey());
+      localStorage.setItem('gedadm-main-count', '0'); localStorage.setItem('gedadm-main-cooldown', '0');
+      localStorage.setItem('gedadm-bulk-count', '0'); localStorage.setItem('gedadm-bulk-cooldown', '0');
+      try { // state belum ada saat dipanggil pertama kali di awal skrip
+        state.mainCount = 0; state.mainCooldownEnd = 0; state.bulkCount = 0; state.bulkCooldownEnd = 0;
+      } catch (e) { /* belum diinisialisasi, nilai dibaca dari localStorage */ }
+      return true;
+    }
+    resetQuotaIfNewDay();
+    const MAIN_QUOTA = Infinity;
+    const BULK_QUOTA = Infinity;
+    const TOTAL_QUOTA = Infinity;
+
+    const state = {
+      activeProvider: null, token: null, address: null, accountId: null,
+      messages: [], pollTimer: null, isCreating: false, history: [],
+      bulkEmails: [], 
+      bulkCount: parseInt(localStorage.getItem('gedadm-bulk-count') || '0'), 
+      bulkCooldownEnd: parseInt(localStorage.getItem('gedadm-bulk-cooldown') || '0'),
+      mainCount: parseInt(localStorage.getItem('gedadm-main-count') || '0'),
+      mainCooldownEnd: parseInt(localStorage.getItem('gedadm-main-cooldown') || '0'),
+      notifiedIds: new Set(),
+      messageCache: {},
+      audioCtx: null,
+      soundEnabled: localStorage.getItem('gedmail-sound') !== 'off'
+    };
+
+    if (Date.now() > state.mainCooldownEnd && state.mainCount >= MAIN_QUOTA) {
+      state.mainCount = 0;
+      localStorage.setItem('gedadm-main-count', '0');
+    }
+    if (Date.now() > state.bulkCooldownEnd && state.bulkCount >= BULK_QUOTA) {
+      state.bulkCount = 0;
+      localStorage.setItem('gedadm-bulk-count', '0');
+    }
+
+    const $ = (id) => document.getElementById(id);
+
+    const landing = $('landing'); const dashboard = $('dashboard');
+    const viewMain = $('view-main'); const viewHistory = $('view-history'); const viewBulk = $('view-bulk');
+    const bottomNav = $('bottomNav');
+    
+    const usernameInput = $('usernameInput'); const domainSuffix = $('domainSuffix'); const domainSelect = $('domainSelect');
+    const btnRandom = $('btnRandom'); const btnCreate = $('btnCreate');
+    const currentEmail = $('currentEmail'); const btnCopy = $('btnCopy');
+    const btnQR = $('btnQR'); const btnBack = $('btnBack'); const btnRandomAddr = $('btnRandomAddr');
+    const btnCustomAddr = $('btnCustomAddr'); const btnReuse = $('btnReuse');
+    const btnDeleteAddr = $('btnDeleteAddr'); const btnRefresh = $('btnRefresh');
+    const inboxContainer = $('inboxContainer'); const modalOverlay = $('modalOverlay');
+    const modalSubject = $('modalSubject'); const modalMeta = $('modalMeta');
+    const modalBody = $('modalBody'); const btnCloseModal = $('btnCloseModal');
+    const toastEl = $('toast'); const themeToggle = $('themeToggle');
+    const themeIcon = $('themeIcon');
+    const providerStatus = $('providerStatus');
+    
+    const mainQuotaText = $('mainQuotaText');
+    
+    const qrOverlay = $('qrOverlay'); const btnCloseQR = $('btnCloseQR'); const qrCanvas = $('qrCanvas');
+    const navBulk = $('navBulk'); const navCenter = $('navCenter'); const navHistory = $('navHistory');
+    const historyList = $('historyList'); const btnClearHistory = $('btnClearHistory');
+    const inputOverlay = $('inputOverlay'); const customNameInput = $('customNameInput'); const btnCloseInput = $('btnCloseInput'); const btnCancelInput = $('btnCancelInput'); const btnSaveInput = $('btnSaveInput');
+    const bulkList = $('bulkList'); const btnGenerateBulk = $('btnGenerateBulk'); const bulkLimitText = $('bulkLimitText'); const btnClearBulk = $('btnClearBulk');
+    
+    const linkPrivacy = $('linkPrivacy'); const linkTerms = $('linkTerms');
+    const policyOverlay = $('policyOverlay'); const btnClosePolicy = $('btnClosePolicy');
+    const policyTitle = $('policyTitle'); const policyBody = $('policyBody');
+
+    const landingTopControls = $('landingTopControls');
+    const dashboardHeaderActions = $('dashboardHeaderActions');
+
+
+    // ============================================================
+    // FITUR TAMBAHAN: OTP, SANITASI EMAIL, PILIH DOMAIN, BULK
+    // ============================================================
+    const tr = (idText, enText) => currentLang === 'id' ? idText : enText;
+
+    function extractOtp(text) {
+      if (!text) return null;
+      const t = String(text).replace(/\s+/g, ' ');
+      const hasKw = /(kode|code|otp|pin|verifikasi|verification|passcode|token|one[- ]time)/i.test(t);
+      const kwRe = /(?:kode|code|otp|pin|verifikasi|verification|passcode|token|one[- ]time)[^0-9]{0,40}(\d{3}[ -]?\d{3}|\d{4,8})\b/gi;
+      let m;
+      while ((m = kwRe.exec(t)) !== null) {
+        const c = m[1].replace(/[ -]/g, '');
+        if (!/^(19|20)\d{2}$/.test(c)) return c;
+      }
+      m = t.match(/\b(\d{4,8})\b[^0-9]{0,30}(?:adalah kode|is your|is the code|merupakan kode)/i);
+      if (m) return m[1];
+      if (!hasKw) return null;
+      const nums = (t.match(/\b\d{4,8}\b/g) || []).filter(n => !/^(19|20)\d{2}$/.test(n));
+      return nums.find(n => n.length === 6) || nums[0] || null;
+    }
+
+    function sanitizeEmailHtml(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script, iframe, frame, object, embed, form, link, base, meta[http-equiv], noscript').forEach(el => el.remove());
+      doc.querySelectorAll('*').forEach(el => {
+        [...el.attributes].forEach(a => {
+          if (/^on/i.test(a.name)) el.removeAttribute(a.name);
+          if (/^(href|src|xlink:href|action)$/i.test(a.name) && /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name);
+        });
+      });
+      doc.querySelectorAll('a').forEach(a => { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer nofollow'); });
+      return '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"></head>' + doc.body.outerHTML + '</html>';
+    }
+
+    function formatBytes(n) {
+      if (!n && n !== 0) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1048576).toFixed(1) + ' MB';
+    }
+
+    async function downloadAttachment(att) {
+      try {
+        const res = await fetch(att.url, { headers: att.headers || {} });
+        if (!res.ok) throw new Error('bad status');
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = att.name || 'attachment';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      } catch (e) {
+        if (att.headers) { showToast(i18n[currentLang].attFail); return; }
+        window.open(att.url, '_blank', 'noopener'); // penyedia tanpa CORS: buka langsung
+      }
+    }
+
+    function buildDomainSelect() {
+      const sel = $('domainSelect'); if (!sel) return;
+      const pref = localStorage.getItem('gedadm-domain') || 'auto';
+      const t = i18n[currentLang];
+      sel.innerHTML = `<option value="auto">@${t.autoOpt}</option>` +
+        providers.map(p => `<option value="${p.name}">${p.name}${p.randomOnly ? ' (' + t.randomOnly + ')' : ''}</option>`).join('');
+      sel.value = [...sel.options].some(o => o.value === pref) ? pref : 'auto';
+      renderDomainMenu();
+    }
+
+    function renderDomainMenu() {
+      const sel = $('domainSelect'), menu = $('ddMenu'), lbl = $('ddLabel');
+      if (!sel || !menu) return;
+      menu.innerHTML = '';
+      [...sel.options].forEach(o => {
+        const li = document.createElement('li');
+        li.className = 'dd-opt' + (o.value === sel.value ? ' sel' : ''); li.setAttribute('role', 'option');
+        li.innerHTML = `<span>${escapeHtml(o.textContent)}</span><i class="dot"></i>`;
+        li.addEventListener('click', () => { sel.value = o.value; sel.dispatchEvent(new Event('change')); closeDomainMenu(); });
+        menu.appendChild(li);
+      });
+      const cur = sel.options[sel.selectedIndex];
+      if (lbl && cur) lbl.textContent = cur.textContent;
+    }
+    function closeDomainMenu() {
+      const m = $('ddMenu'), b = $('ddBtn');
+      if (m) m.classList.remove('open');
+      if (b) b.setAttribute('aria-expanded', 'false');
+    }
+
+    function bulkAddressesText() { return state.bulkEmails.map(e => e.address).join('\n'); }
+
+    // ============================================================
+    // EXPIRY (REAL TIME) & LAST EMAIL
+    // ============================================================
+    let usernameTouched = false;
+
+    function formatRemaining(ms) {
+      const t = Math.max(0, Math.floor(ms / 1000));
+      const d = Math.floor(t / 86400);
+      const h = Math.floor((t % 86400) / 3600);
+      const m = Math.floor((t % 3600) / 60);
+      const s = t % 60;
+      const pad = (n) => String(n).padStart(2, '0');
+      return (d > 0 ? d + 'd ' : '') + pad(h) + ':' + pad(m) + ':' + pad(s);
+    }
+
+    function getExpiryOf(address) {
+      const h = state.history.find(x => x.address === address);
+      return h ? h.expiresAt : 0;
+    }
+
+    function tickExpiry() {
+      document.querySelectorAll('[data-expires]').forEach(el => {
+        const exp = parseInt(el.getAttribute('data-expires') || '0');
+        if (!exp) { el.textContent = ''; return; }
+        const rem = exp - Date.now();
+        const t = i18n[currentLang];
+        el.classList.toggle('gone', rem <= 0);
+        el.classList.toggle('soon', rem > 0 && rem < 10 * 60 * 1000);
+        el.textContent = rem <= 0 ? t.expiredLabel : `${t.expiresIn} ${formatRemaining(rem)}`;
+      });
+    }
+    function tickExpiryBar() {
+      const fill = document.getElementById('expiryFill'); const ref = document.getElementById('dashExpiry');
+      if (!fill || !ref) return;
+      const exp = parseInt(ref.getAttribute('data-expires') || '0'); const ttl = parseInt(ref.getAttribute('data-ttl') || '0');
+      if (!exp || !ttl) { fill.style.width = '0%'; return; }
+      const rem = exp - Date.now();
+      fill.style.width = Math.max(0, Math.min(100, (rem / ttl) * 100)) + '%';
+      fill.className = rem <= 0 ? 'gone' : (rem < 10 * 60 * 1000 ? 'soon' : '');
+    }
+    setInterval(() => { tickExpiry(); tickExpiryBar(); }, 1000);
+
+    function setLastAddress(address) {
+      if (address) localStorage.setItem('gedadm-last', address); else localStorage.removeItem('gedadm-last');
+    }
+
+    function findLastActiveHistory() {
+      const last = localStorage.getItem('gedadm-last');
+      let item = last ? state.history.find(h => h.address === last) : null;
+      if (!item || Date.now() > item.expiresAt) {
+        item = state.history.find(h => Date.now() <= h.expiresAt) || null;
+      }
+      return item;
+    }
+
+    // ============================================================
+    // AUDIO NOTIFICATION
+    // ============================================================
+    function playNotificationSound() {
+      if (!state.soundEnabled) return;
+      try {
+        if (!state.audioCtx) state.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = state.audioCtx.createOscillator();
+        const gainNode = state.audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, state.audioCtx.currentTime);
+        osc.frequency.exponentialRampToValueAtTime(440, state.audioCtx.currentTime + 0.15);
+        gainNode.gain.setValueAtTime(0.1, state.audioCtx.currentTime);
+        gainNode.gain.exponentialRampToValueAtTime(0.01, state.audioCtx.currentTime + 0.2);
+        osc.connect(gainNode);
+        gainNode.connect(state.audioCtx.destination);
+        osc.start();
+        osc.stop(state.audioCtx.currentTime + 0.2);
+      } catch(e) { console.warn("Audio error:", e); }
+    }
+
+    // ============================================================
+    // CLIPBOARD SECURITY (AUTO CLEAR)
+    // ============================================================
+    function copyToClipboard(text, successMsgKey) {
+      navigator.clipboard.writeText(text).then(() => {
+        showToast(i18n[currentLang][successMsgKey]);
+        setTimeout(() => {
+          navigator.clipboard.writeText('').then(() => {
+            console.log("Clipboard cleared.");
+          }).catch(() => {});
+        }, 60000);
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); document.body.removeChild(ta);
+        showToast(i18n[currentLang][successMsgKey]);
+      });
+    }
+
+    // ============================================================
+    // UI / MODAL / NAVIGATION HELPERS
+    // ============================================================
+    function openModal(id) { document.getElementById(id).classList.add('active'); document.body.classList.add('modal-open'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); document.body.classList.remove('modal-open'); }
+    function closeAllModals() { document.querySelectorAll('.modal-overlay').forEach(el => el.classList.remove('active')); document.body.classList.remove('modal-open'); }
+
+    function showToast(msg, type) {
+      toastEl.textContent = msg;
+      toastEl.classList.toggle('error', type === 'error');
+      toastEl.classList.add('show');
+      clearTimeout(toastEl._timer);
+      toastEl._timer = setTimeout(() => toastEl.classList.remove('show'), type === 'error' ? 7000 : 4000);
+    }
+    function summarizeErrs(list) {
+      if (!list.length) return i18n[currentLang].toastErrorProvider;
+      const out = list.slice(0, 3).map(x => '• ' + x);
+      if (list.length > 3) out.push(`+${list.length - 3} penyedia lain juga gagal`);
+      return out.join('\n');
+    }
+    let lastErrToast = 0;
+    function notifyProviderError(err) {
+      if (Date.now() - lastErrToast < 30000) return;
+      lastErrToast = Date.now();
+      showToast(`${state.activeProvider ? state.activeProvider.name : 'Server'}: ${err.message}`, 'error');
+    }
+
+    function updateProviderStatus(isOnline, reason) {
+      if (!providerStatus) return;
+      providerStatus.className = `status-indicator ${isOnline ? 'online' : 'offline'}`;
+      providerStatus.title = isOnline ? `Online: ${state.activeProvider?.name}` : `Offline: ${state.activeProvider?.name || 'Unknown'}`;
+      const st = $('statusText');
+      if (st) st.textContent = `${isOnline ? 'Online' : 'Offline'} · ${state.activeProvider?.name || ''}${!isOnline && reason ? ' · ' + reason : ''}`;
+    }
+
+    // ============================================================
+    // THEME & LANG & SOUND TOGGLES
+    // ============================================================
+    const sunIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>`;
+    const moonIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>`;
+    const soundOnIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"></path></svg>`;
+    const soundOffIcon = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon><line x1="23" y1="9" x2="17" y2="15"></line><line x1="17" y1="9" x2="23" y2="15"></line></svg>`;
+
+    function initTheme() {
+      const saved = localStorage.getItem('gedmail-theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved || (prefersDark ? 'dark' : 'light');
+      document.body.setAttribute('data-theme', theme);
+      themeIcon.innerHTML = theme === 'dark' ? sunIcon : moonIcon;
+      
+      // Auto-sync if no manual override
+      window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => {
+        if (!localStorage.getItem('gedmail-theme')) {
+          const newTheme = e.matches ? 'dark' : 'light';
+          document.body.setAttribute('data-theme', newTheme);
+          themeIcon.innerHTML = newTheme === 'dark' ? sunIcon : moonIcon;
+        }
+      });
+    }
+
+    themeToggle.addEventListener('click', () => {
+      const current = document.body.getAttribute('data-theme');
+      const next = current === 'light' ? 'dark' : 'light';
+      document.body.setAttribute('data-theme', next);
+      themeIcon.innerHTML = next === 'dark' ? sunIcon : moonIcon;
+      localStorage.setItem('gedmail-theme', next);
     });
-  } catch (x) { body.textContent = 'Gagal memuat: ' + x.message; }
-  $('inbox').scrollIntoView({ behavior: 'smooth' });
-}
 
-showPanel(sessionStorage.getItem('gedadm-ok') === '1');
+    // Build Controls
+    const langToggle = document.createElement('button');
+    langToggle.className = 'lang-btn-icon';
+    langToggle.textContent = currentLang.toUpperCase();
+    langToggle.title = "Switch Language";
+    langToggle.addEventListener('click', () => {
+      applyLanguage(currentLang === 'id' ? 'en' : 'id');
+      langToggle.textContent = currentLang.toUpperCase();
+    });
 
-// ===== Tema & judul (sama dengan situs utama) =====
-const sunI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.2 4.2l1.4 1.4M18.4 18.4l1.4 1.4M1 12h2M21 12h2M4.2 19.8l1.4-1.4M18.4 5.6l1.4-1.4"/></svg>';
-const moonI = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>';
-function setTheme(t) { document.body.setAttribute('data-theme', t); $('themeIcon').innerHTML = t === 'dark' ? sunI : moonI; }
-setTheme(localStorage.getItem('gedmail-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
-$('themeToggle').onclick = () => { const t = document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'; localStorage.setItem('gedmail-theme', t); setTheme(t); };
-(function () { const el = $('heroTitle'), tx = el.textContent.trim(); el.innerHTML = ''; tx.split('').forEach((c, i) => { const s = document.createElement('span'); s.textContent = c; s.style.animationDelay = (i * 0.1) + 's'; el.appendChild(s); }); })();
+    const soundToggle = document.createElement('button');
+    soundToggle.className = 'sound-btn-icon';
+    soundToggle.innerHTML = state.soundEnabled ? soundOnIcon : soundOffIcon;
+    soundToggle.title = "Toggle Notification Sound";
+    soundToggle.addEventListener('click', () => {
+      state.soundEnabled = !state.soundEnabled;
+      localStorage.setItem('gedmail-sound', state.soundEnabled ? 'on' : 'off');
+      soundToggle.innerHTML = state.soundEnabled ? soundOnIcon : soundOffIcon;
+    });
+
+    function updateThemeTogglePosition() {
+      themeToggle.style.display = 'flex';
+      const controls = viewHistory.classList.contains('active') || viewBulk.classList.contains('active') ? null : (landing.style.display === 'none' ? dashboardHeaderActions : landingTopControls);
+      
+      if (!controls) {
+        themeToggle.style.display = 'none';
+        langToggle.style.display = 'none';
+        soundToggle.style.display = 'none';
+        return;
+      }
+
+      controls.appendChild(langToggle);
+      controls.appendChild(soundToggle);
+      controls.appendChild(themeToggle);
+      
+      if (landing.style.display === 'none') {
+        themeToggle.classList.remove('theme-btn-icon'); themeToggle.classList.add('btn-icon');
+        themeToggle.style.boxShadow = 'none'; themeToggle.style.border = 'none'; themeToggle.style.background = 'transparent';
+        themeToggle.style.width = '36px'; themeToggle.style.height = '36px'; themeToggle.style.marginLeft = '4px';
+        langToggle.style.display = 'none'; soundToggle.style.display = 'none'; // keep minimal in dashboard header
+      } else {
+        themeToggle.classList.remove('btn-icon'); themeToggle.classList.add('theme-btn-icon');
+        themeToggle.style.boxShadow = ''; themeToggle.style.border = ''; themeToggle.style.background = '';
+        themeToggle.style.width = ''; themeToggle.style.height = ''; themeToggle.style.marginLeft = '';
+        langToggle.style.display = 'flex'; soundToggle.style.display = 'flex';
+      }
+    }
+
+    // ============================================================
+    // HELPER
+    // ============================================================
+    function randomString(len = 8) {
+      const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function formatTime(timestamp) {
+      if (!timestamp) return '';
+      const d = new Date(timestamp);
+      return d.toLocaleString(currentLang === 'id' ? 'id-ID' : 'en-US', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: 'short' });
+    }
+
+    function escapeHtml(str) {
+      if (!str) return '';
+      return String(str).replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function setupWaveAnimation() {
+      const titleEl = document.getElementById('heroTitle');
+      if (!titleEl) return;
+      const text = titleEl.textContent.trim();
+      titleEl.innerHTML = '';
+      text.split('').forEach((char, index) => {
+        const span = document.createElement('span');
+        span.textContent = char;
+        span.style.animationDelay = `${index * 0.1}s`;
+        titleEl.appendChild(span);
+      });
+    }
+
+    // ============================================================
+    // BROWSER NOTIFICATIONS
+    // ============================================================
+    function requestNotificationPermission() {
+      if (!("Notification" in window)) return;
+      if (Notification.permission !== "granted" && Notification.permission !== "denied") Notification.requestPermission();
+    }
+
+    function sendNotification(title, body) {
+      if (!("Notification" in window)) return;
+      if (Notification.permission === "granted" && document.hidden) {
+        new Notification(title, { body: body, icon: 'https://cdn-icons-png.flaticon.com/512/561/561127.png' });
+      }
+    }
+
+    // ============================================================
+    // MAIN QUOTA UI
+    // ============================================================
+    let mainTimerInterval = null;
+    function updateMainQuotaUI() {
+      if (mainTimerInterval) { clearInterval(mainTimerInterval); mainTimerInterval = null; }
+      if (!mainQuotaText) return;
+      const now = Date.now();
+      if (now < state.mainCooldownEnd) {
+        btnCreate.disabled = true;
+        mainQuotaText.classList.add('exhausted');
+        const tick = () => {
+          const rem = state.mainCooldownEnd - Date.now();
+          if (rem <= 0) {
+            state.mainCooldownEnd = 0; state.mainCount = 0;
+            localStorage.setItem('gedadm-main-cooldown', '0'); localStorage.setItem('gedadm-main-count', '0');
+            updateMainQuotaUI(); return;
+          }
+          const h = Math.floor(rem / 3600000); const m = Math.floor((rem % 3600000) / 60000); const s = Math.floor((rem % 60000) / 1000);
+          mainQuotaText.innerHTML = currentLang === 'id' ? `Kuota habis. Reset 00.00 dalam <strong>${h}j ${m}m ${s}s</strong>` : `Quota exhausted. Resets in <strong>${h}h ${m}m ${s}s</strong>`;
+        };
+        tick(); mainTimerInterval = setInterval(tick, 1000);
+      } else if (state.mainCount >= MAIN_QUOTA) {
+        state.mainCooldownEnd = nextMidnight();
+        localStorage.setItem('gedadm-main-cooldown', state.mainCooldownEnd);
+        updateMainQuotaUI();
+      } else {
+        btnCreate.disabled = false;
+        mainQuotaText.classList.remove('exhausted');
+        const totalLeft = Math.max(0, MAIN_QUOTA - state.mainCount) + Math.max(0, BULK_QUOTA - state.bulkCount);
+        mainQuotaText.innerHTML = currentLang === 'id' ? `Mode admin · <strong>tanpa batas kuota</strong>` : `Admin mode · <strong>no quota limit</strong>`;
+      }
+    }
+
+    // ============================================================
+    // QR CODE
+    // ============================================================
+    btnQR.addEventListener('click', () => {
+      if (!state.address) return;
+      qrCanvas.innerHTML = ''; 
+      try {
+        const qr = qrcode(0, 'M');
+        qr.addData(state.address);
+        qr.make();
+        qrCanvas.innerHTML = qr.createImgTag(8, 4);
+        openModal('qrOverlay');
+      } catch (err) { showToast('Failed to generate QR Code.'); }
+    });
+    btnCloseQR.addEventListener('click', () => closeModal('qrOverlay'));
+    qrOverlay.addEventListener('click', (e) => { if (e.target === qrOverlay) closeModal('qrOverlay'); });
+
+    // ============================================================
+    // NAVIGATION
+    // ============================================================
+    function updateNavVisibility() {
+      if (viewMain.classList.contains('active') && landing.style.display !== 'none') bottomNav.classList.remove('show');
+      else bottomNav.classList.add('show');
+    }
+
+    function switchView(viewName) {
+      viewMain.classList.remove('active'); viewHistory.classList.remove('active'); viewBulk.classList.remove('active');
+      navCenter.classList.remove('active'); navHistory.classList.remove('active'); navBulk.classList.remove('active');
+
+      if (viewName === 'main') {
+        viewMain.classList.add('active'); navCenter.classList.add('active');
+        if (state.address) showDashboard(); else showLanding();
+      } else if (viewName === 'history') {
+        viewHistory.classList.add('active'); navHistory.classList.add('active'); renderHistory();
+      } else if (viewName === 'bulk') {
+        viewBulk.classList.add('active'); navBulk.classList.add('active'); renderBulk();
+      }
+      updateNavVisibility(); updateThemeTogglePosition();
+    }
+
+    function showLanding() {
+      landing.style.display = 'flex'; dashboard.classList.remove('active');
+      stopPolling(); state.messages = [];
+      domainSuffix.textContent = '@auto'; buildDomainSelect();
+      usernameInput.value = 'ged-' + randomString(6); usernameTouched = false;
+      updateMainQuotaUI(); updateNavVisibility(); updateThemeTogglePosition();
+    }
+
+    function showDashboard() {
+      landing.style.display = 'none'; dashboard.classList.add('active');
+      currentEmail.textContent = state.address; currentEmail.scrollLeft = 0;
+      $('dashExpiry').setAttribute('data-expires', getExpiryOf(state.address));
+      { const hh = state.history.find(x => x.address === state.address); const pp = hh ? providers.find(x => x.name === hh.providerName) : null;
+        $('dashExpiry').setAttribute('data-ttl', pp ? pp.ttl : (state.activeProvider ? state.activeProvider.ttl : 0)); }
+      tickExpiryBar();
+      $('statusText').textContent = `${state.activeProvider ? state.activeProvider.name : ''}`;
+      tickExpiry();
+      setLastAddress(state.address);
+      state.messages = state.messageCache[state.address] ? [...state.messageCache[state.address]] : [];
+      renderMessages();
+      startPolling(); fetchMessages();
+      requestNotificationPermission(); 
+      updateNavVisibility(); updateThemeTogglePosition();
+    }
+
+    navCenter.addEventListener('click', () => switchView('main'));
+    navHistory.addEventListener('click', () => switchView('history'));
+    navBulk.addEventListener('click', () => switchView('bulk'));
+
+    // ============================================================
+    // HISTORY
+    // ============================================================
+    function loadHistory() {
+      try { state.history = JSON.parse(localStorage.getItem('gedadm-history') || '[]'); } catch { state.history = []; }
+    }
+
+    function saveToHistory(provider, address, token, accountId) {
+      state.history = state.history.filter(h => h.address !== address);
+      if (state.history.length >= 50) state.history.pop();
+      state.history.unshift({ providerName: provider.name, address, token, accountId, expiresAt: Date.now() + provider.ttl });
+      localStorage.setItem('gedadm-history', JSON.stringify(state.history));
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = '';
+      if (state.history.length === 0) {
+        historyList.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding:40px 20px; font-weight:600;">${i18n[currentLang].emptyHistory}</li>`;
+        return;
+      }
+      state.history.forEach((item, index) => {
+        const isExpired = Date.now() > item.expiresAt;
+        const li = document.createElement('li');
+        li.className = 'history-item';
+        li.innerHTML = `
+          <div class="history-info">
+            <span class="history-email">${escapeHtml(item.address)}</span>
+            <span class="history-provider">${item.providerName}</span>
+            <span class="history-expiry" data-expires="${item.expiresAt}"></span>
+          </div>
+          <div class="history-actions">
+            <span class="history-status ${isExpired ? 'status-expired' : 'status-active'}">${isExpired ? i18n[currentLang].expired : i18n[currentLang].active}</span>
+            ${!isExpired ? `<button class="btn btn-primary" style="padding:8px 16px; font-size:0.8rem; border-radius:10px;" onclick="openFromHistory(${index})">${i18n[currentLang].open}</button>` : ''}
+            <button class="btn btn-outline" style="padding:8px 12px; font-size:0.8rem; border-radius:10px; color:#d9534f; border-color:#ffcdd2;" onclick="removeFromHistory(${index})">${i18n[currentLang].delete}</button>
+          </div>
+        `;
+        historyList.appendChild(li);
+      });
+      tickExpiry();
+    }
+
+    window.openFromHistory = async function(index) {
+      const item = state.history[index];
+      if (!item || Date.now() > item.expiresAt) return;
+      const provider = providers.find(p => p.name === item.providerName);
+      if (!provider) return;
+      state.activeProvider = provider; state.token = item.token; state.address = item.address; state.accountId = item.accountId;
+      state.messages = state.messageCache[item.address] ? [...state.messageCache[item.address]] : [];
+      switchView('main'); showToast(i18n[currentLang].toastRestored);
+    };
+
+    window.removeFromHistory = function(index) {
+      state.history.splice(index, 1);
+      localStorage.setItem('gedadm-history', JSON.stringify(state.history));
+      renderHistory();
+    };
+
+    btnClearHistory.addEventListener('click', () => {
+      if (state.history.length === 0 || !confirm('Hapus semua riwayat?')) return;
+      state.history = []; localStorage.removeItem('gedadm-history'); renderHistory();
+    });
+
+    // ============================================================
+    // BULK
+    // ============================================================
+    let bulkTimerInterval = null;
+    function renderBulk() {
+      bulkList.innerHTML = '';
+      if (state.bulkEmails.length === 0) {
+        bulkList.innerHTML = `<li style="text-align:center; color:var(--text-muted); padding: 40px 20px; font-weight:600;">${i18n[currentLang].emptyBulk}</li>`;
+      } else {
+        state.bulkEmails.forEach((emailObj, index) => {
+          const li = document.createElement('li'); li.className = 'bulk-item';
+          li.innerHTML = `
+            <span class="history-email">${escapeHtml(emailObj.address)}</span>
+            <div class="history-actions">
+              <button class="btn btn-outline" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" onclick="copyBulkEmail('${emailObj.address}')">${i18n[currentLang].copy}</button>
+              <button class="btn btn-primary" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" onclick="openBulkEmail(${index})">${i18n[currentLang].open}</button>
+            </div>
+          `;
+          bulkList.appendChild(li);
+        });
+      }
+      const bt = $('bulkTools'); if (bt) bt.style.display = state.bulkEmails.length ? 'flex' : 'none';
+      updateBulkUIState();
+    }
+
+    function updateBulkUIState() {
+      updateMainQuotaUI();
+      if (bulkTimerInterval) { clearInterval(bulkTimerInterval); bulkTimerInterval = null; }
+      const now = Date.now();
+      if (now < state.bulkCooldownEnd) {
+        btnGenerateBulk.disabled = true;
+        const tick = () => {
+          const rem = state.bulkCooldownEnd - Date.now();
+          if (rem <= 0) {
+            state.bulkCooldownEnd = 0; state.bulkCount = 0;
+            localStorage.setItem('gedadm-bulk-cooldown', '0'); localStorage.setItem('gedadm-bulk-count', '0');
+            renderBulk(); return;
+          }
+          const h = Math.floor(rem / 3600000); const m = Math.floor((rem % 3600000) / 60000); const s = Math.floor((rem % 60000) / 1000);
+          btnGenerateBulk.innerHTML = currentLang === 'id' ? `Tunggu ${h}j ${m}m ${s}s` : `Wait ${h}h ${m}m ${s}s`;
+          bulkLimitText.textContent = currentLang === 'id' ? `Kuota habis. Reset pukul 00.00.` : `Quota exhausted. Resets at 00:00.`;
+        };
+        tick(); bulkTimerInterval = setInterval(tick, 1000);
+      } else {
+        btnGenerateBulk.disabled = state.bulkCount >= BULK_QUOTA;
+        btnGenerateBulk.innerHTML = 'Generate Email';
+        bulkLimitText.textContent = currentLang === 'id' ? 'Mode admin · tanpa batas kuota' : 'Admin mode · no quota limit';
+        
+      }
+    }
+
+    window.copyBulkEmail = function(email) { copyToClipboard(email, 'toastCopied'); };
+    
+    window.openBulkEmail = function(index) {
+      const item = state.bulkEmails[index];
+      if (!item) return;
+      const provider = providers.find(p => p.name === item.providerName);
+      if (!provider) return;
+      state.activeProvider = provider; state.token = item.token; state.address = item.address; state.accountId = item.accountId;
+      state.messages = state.messageCache[item.address] ? [...state.messageCache[item.address]] : [];
+      switchView('main'); showDashboard();
+    };
+
+    btnClearBulk.addEventListener('click', () => {
+      if (state.bulkEmails.length === 0 || !confirm('Hapus semua daftar?')) return;
+      state.bulkEmails = []; renderBulk();
+    });
+
+    $('btnCopyAllBulk').addEventListener('click', () => { if (state.bulkEmails.length) copyToClipboard(bulkAddressesText(), 'toastAllCopied'); });
+    $('btnDownloadBulk').addEventListener('click', () => {
+      if (!state.bulkEmails.length) return;
+      const blob = new Blob([bulkAddressesText() + '\n'], { type: 'text/plain' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `gedadm-emails-${todayKey()}.txt`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+    });
+
+    btnGenerateBulk.addEventListener('click', async () => {
+      
+      btnGenerateBulk.disabled = true;
+      btnGenerateBulk.innerHTML = '<span class="spinner" style="width:16px;height:16px;border-width:2px;"></span> Proses...';
+      
+      let successCount = 0; const bulkErrs = new Set(); const dead = new Set();
+      const toCreate = Math.max(1, parseInt($('bulkCount').value) || 10);
+
+      for (let i = 0; i < toCreate; i++) {
+        const username = `ged-${randomString(6)}`;
+        for (const provider of providers) {
+          if (dead.has(provider.name)) continue;
+          try {
+            const account = await provider.create(username);
+            saveToHistory(provider, account.address, account.token, account.accountId);
+            state.bulkEmails.unshift({ address: account.address, token: account.token, accountId: account.accountId || null, providerName: provider.name });
+            successCount++; break;
+          } catch (err) { dead.add(provider.name); bulkErrs.add(`${provider.name}: ${err.message}`); console.warn(`Bulk create failed: ${provider.name}`, err.message); }
+        }
+        if (dead.size >= providers.length) break;
+        await sleep(700);
+      }
+
+      state.bulkCount += successCount;
+      if (state.bulkCount >= BULK_QUOTA) {
+        state.bulkCount = BULK_QUOTA; state.bulkCooldownEnd = nextMidnight();
+        localStorage.setItem('gedadm-bulk-cooldown', state.bulkCooldownEnd);
+        localStorage.setItem('gedadm-bulk-count', state.bulkCount);
+        showToast(i18n[currentLang].toastQuotaExhausted);
+      } else {
+        localStorage.setItem('gedadm-bulk-count', state.bulkCount);
+      }
+
+      if (successCount > 0) { markActiveUser(); incrementEmailCount(successCount); }
+      renderBulk();
+      if (successCount > 0) showToast(`${successCount} email berhasil dibuat!` + (bulkErrs.size ? '\n⚠ ' + [...bulkErrs][0] : '')); else showToast(summarizeErrs([...bulkErrs]), 'error');
+    });
+
+    // ============================================================
+    // CUSTOM INPUT MODAL
+    // ============================================================
+    let inputModalCallback = null;
+    function showInputModal(currentVal, callback) {
+      customNameInput.value = currentVal; inputModalCallback = callback;
+      openModal('inputOverlay'); setTimeout(() => customNameInput.focus(), 100);
+    }
+    function closeInputModal() { closeModal('inputOverlay'); inputModalCallback = null; }
+
+    btnCloseInput.addEventListener('click', closeInputModal);
+    btnCancelInput.addEventListener('click', closeInputModal);
+    inputOverlay.addEventListener('click', (e) => { if (e.target === inputOverlay) closeInputModal(); });
+    btnSaveInput.addEventListener('click', () => {
+      const val = customNameInput.value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (!val) { showToast(i18n[currentLang].toastInvalidName); return; }
+      if (inputModalCallback) inputModalCallback(val);
+      closeInputModal();
+    });
+    customNameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') btnSaveInput.click(); });
+
+    // ============================================================
+    // CORE API & DASHBOARD LOGIC
+    // ============================================================
+    async function fetchMessages() {
+      if (!state.token || !state.activeProvider) return;
+      if (state.messages.length === 0) {
+        let html = '<ul class="message-list">';
+        for (let i = 0; i < 3; i++) html += `<li class="skeleton skeleton-item"></li>`;
+        html += '</ul>'; inboxContainer.innerHTML = html;
+      }
+      
+      try {
+        const newMessages = await state.activeProvider.getMessages(state.token);
+        updateProviderStatus(true);
+        
+        const existingIds = new Set(state.messages.map(m => m.id));
+        const filteredNew = newMessages.filter(m => !existingIds.has(m.id));
+        
+        if (filteredNew.length > 0) {
+          const notifTarget = filteredNew[0];
+          if (!state.notifiedIds.has(notifTarget.id)) {
+            playNotificationSound();
+            sendNotification("Pesan Baru Masuk!", `Dari: ${notifTarget.from}\nSubjek: ${notifTarget.subject}`);
+            state.notifiedIds.add(notifTarget.id);
+          }
+        }
+        state.messages = [...filteredNew, ...state.messages].sort((a, b) => b.createdAt - a.createdAt);
+        state.messageCache[state.address] = [...state.messages];
+        renderMessages();
+      } catch (err) {
+        updateProviderStatus(false, err.message);
+        notifyProviderError(err);
+        console.error('Fetch error:', err);
+        if (state.messages.length === 0) {
+          inboxContainer.innerHTML = `
+            <div class="inbox-empty">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+              <p><strong>${i18n[currentLang].noMessages}</strong></p>
+              <p style="font-size:0.9rem;">${i18n[currentLang].noMessagesDesc}</p>
+            </div>
+          `;
+        }
+      }
+    }
+
+    function renderMessages() {
+      if (state.messages.length === 0) {
+        inboxContainer.innerHTML = `
+          <div class="inbox-empty">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"/><path d="M5.45 5.11L2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/></svg>
+            <p><strong>${i18n[currentLang].noMessages}</strong></p>
+            <p style="font-size:0.9rem;">${i18n[currentLang].noMessagesDesc}</p>
+          </div>
+        `;
+        return;
+      }
+      const ul = document.createElement('ul'); ul.className = 'message-list';
+      state.messages.forEach(msg => {
+        const li = document.createElement('li'); li.className = 'message-item';
+        li.innerHTML = `
+          <div class="msg-from"><span>${escapeHtml(msg.from)}</span><span>${formatTime(msg.createdAt)}</span></div>
+          <div class="msg-subject">${escapeHtml(msg.subject)}</div>
+          <div class="msg-intro">${escapeHtml(msg.intro)}</div>
+        `;
+        const listOtp = extractOtp((msg.subject || '') + ' ' + (msg.intro || ''));
+        if (listOtp || msg.hasAtt) {
+          const flags = document.createElement('div'); flags.className = 'msg-flags';
+          if (listOtp) {
+            const b = document.createElement('button'); b.className = 'msg-otp';
+            b.textContent = `${i18n[currentLang].copyCodeBtn} ${listOtp}`;
+            b.addEventListener('click', (ev) => { ev.stopPropagation(); copyToClipboard(listOtp, 'toastOtpCopied'); });
+            flags.appendChild(b);
+          }
+          if (msg.hasAtt) { const a = document.createElement('span'); a.className = 'msg-att'; a.textContent = '📎 ' + i18n[currentLang].attachmentsLabel; flags.appendChild(a); }
+          li.appendChild(flags);
+        }
+        li.addEventListener('click', () => openMessage(msg.id));
+        ul.appendChild(li);
+      });
+      inboxContainer.innerHTML = ''; inboxContainer.appendChild(ul);
+    }
+
+    // ============================================================
+    // OPEN MESSAGE (WITH TRACKING PIXEL BLOCKER)
+    // ============================================================
+    async function openMessage(id) {
+      try {
+        modalSubject.innerHTML = '<div class="skeleton skeleton-text" style="width: 200px; height: 24px;"></div>';
+        modalMeta.innerHTML = '<div class="skeleton skeleton-text" style="width: 150px; height: 16px; margin-top: 8px;"></div>';
+        modalBody.innerHTML = '<div class="skeleton skeleton-body"></div>';
+        openModal('modalOverlay');
+
+        const msg = await state.activeProvider.getMessageDetail(state.token, id);
+        const T = i18n[currentLang];
+        modalSubject.textContent = msg.subject || T.noSubject;
+        modalMeta.textContent = `${T.fromLabel}: ${msg.from || '?'} · ${formatTime(msg.createdAt)}`;
+
+        modalBody.innerHTML = '';
+
+        let rawText = msg.text || '';
+        if (!rawText && msg.html) rawText = msg.html.replace(/<[^>]+>/g, ' ');
+
+        const bestOtp = extractOtp((msg.subject || '') + ' ' + rawText);
+        if (bestOtp) {
+          const banner = document.createElement('div'); banner.className = 'otp-banner';
+          banner.innerHTML = `<div><div class="otp-label">${T.otpDetected}</div><div class="otp-code">${escapeHtml(bestOtp)}</div></div>`;
+          const btn = document.createElement('button'); btn.className = 'btn btn-primary'; btn.textContent = T.copyCodeBtn;
+          btn.style.cssText = 'padding: 10px 20px; font-size: 0.9rem; border-radius: 10px;';
+          btn.addEventListener('click', () => copyToClipboard(bestOtp, 'toastOtpCopied'));
+          banner.appendChild(btn);
+          modalBody.appendChild(banner);
+        }
+
+        if (msg.html && msg.html.length > 0) {
+          const note = document.createElement('div'); note.className = 'safe-note'; note.textContent = '🛡️ ' + T.safeNote;
+          modalBody.appendChild(note);
+
+          const iframeWrapper = document.createElement('div');
+          iframeWrapper.style.position = 'relative';
+
+          const clean = sanitizeEmailHtml(msg.html);
+          const cspFor = (allowImg) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${allowImg ? 'https: http: data:' : 'data:'}; font-src data:; form-action 'none'; frame-src 'none'; base-uri 'none';">`;
+
+          const iframe = document.createElement('iframe');
+          iframe.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+          iframe.setAttribute('referrerpolicy', 'no-referrer');
+          iframe.addEventListener('load', () => {
+            try { const h = iframe.contentDocument.documentElement.scrollHeight; iframe.style.height = Math.min(Math.max(h + 8, 200), 2000) + 'px'; } catch (e) {}
+          });
+          iframe.srcdoc = cspFor(false) + clean;
+
+          const btnShowImages = document.createElement('button');
+          btnShowImages.className = 'btn btn-outline';
+          btnShowImages.textContent = T.showImages;
+          btnShowImages.style.marginTop = '12px';
+          btnShowImages.style.width = '100%';
+          btnShowImages.onclick = () => { iframe.srcdoc = cspFor(true) + clean; btnShowImages.remove(); };
+
+          iframeWrapper.appendChild(iframe);
+          iframeWrapper.appendChild(btnShowImages);
+          modalBody.appendChild(iframeWrapper);
+        } else if (msg.text) {
+          const pre = document.createElement('pre'); pre.textContent = msg.text; modalBody.appendChild(pre);
+        } else {
+          const em = document.createElement('p'); em.style.color = 'var(--text-muted)'; em.textContent = T.emptyMsg; modalBody.appendChild(em);
+        }
+
+        if (msg.attachments && msg.attachments.length) {
+          const box = document.createElement('div'); box.className = 'att-box';
+          const h = document.createElement('h5'); h.textContent = `📎 ${T.attachmentsLabel} (${msg.attachments.length})`; box.appendChild(h);
+          msg.attachments.forEach(att => {
+            const row = document.createElement('div'); row.className = 'att-item';
+            const info = document.createElement('div');
+            const nm = document.createElement('div'); nm.className = 'att-name'; nm.textContent = att.name || 'file';
+            const sz = document.createElement('div'); sz.className = 'att-size'; sz.textContent = [att.type, formatBytes(att.size)].filter(Boolean).join(' · ');
+            info.appendChild(nm); info.appendChild(sz);
+            const dl = document.createElement('button'); dl.className = 'btn btn-outline'; dl.textContent = T.download;
+            dl.style.cssText = 'padding: 8px 14px; font-size: 0.8rem; border-radius:10px; flex-shrink:0;';
+            dl.addEventListener('click', () => downloadAttachment(att));
+            row.appendChild(info); row.appendChild(dl); box.appendChild(row);
+          });
+          modalBody.appendChild(box);
+        }
+      } catch (err) {
+        modalSubject.textContent = 'Error';
+        modalBody.innerHTML = `<p style="color:var(--text-muted);">${escapeHtml(err.message)}</p>`;
+      }
+    }
+
+    window.copyOTP = function(code) { copyToClipboard(code, 'toastOtpCopied'); };
+    function closeModalFunc() { closeModal('modalOverlay'); }
+    function startPolling() { stopPolling(); state.pollTimer = setInterval(fetchMessages, (state.activeProvider && state.activeProvider.pollMs) || 8000); }
+    function stopPolling() { if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; } }
+
+    // ============================================================
+    // ACTION HANDLERS
+    // ============================================================
+    async function handleCreate() {
+      if (state.isCreating) return;
+      const username = usernameInput.value.trim().toLowerCase().replace(/[^a-z0-9._-]/g, '');
+      if (!username) { showToast(i18n[currentLang].toastInvalidName); return; }
+
+      if (Date.now() < state.mainCooldownEnd) { showToast(i18n[currentLang].toastQuotaExhausted); return; }
+      if (state.mainCount >= MAIN_QUOTA) {
+        state.mainCooldownEnd = nextMidnight();
+        localStorage.setItem('gedadm-main-cooldown', state.mainCooldownEnd);
+        updateMainQuotaUI(); showToast(i18n[currentLang].toastQuotaExhausted); return;
+      }
+
+      state.isCreating = true; btnCreate.disabled = true;
+      let success = false; let usedProviderName = null; let lastErr = ''; const errs = [];
+
+      const chosenDomain = localStorage.getItem('gedadm-domain') || 'auto';
+      const tryList = chosenDomain === 'auto' ? providers : providers.filter(p => p.name === chosenDomain);
+      for (let i = 0; i < tryList.length; i++) {
+        const provider = tryList[i];
+        btnCreate.innerHTML = `<span class="spinner"></span> Cek ${provider.name}...`;
+        try {
+          const account = await provider.create(username);
+          state.activeProvider = provider; state.token = account.token; state.address = account.address; state.accountId = account.accountId || null;
+          saveToHistory(provider, account.address, account.token, account.accountId);
+          state.messageCache[account.address] = []; success = true; usedProviderName = provider.name; break;
+        } catch (err) { lastErr = `${provider.name}: ${err.message}`; errs.push(lastErr); console.warn('Gagal', lastErr); }
+      }
+
+      state.isCreating = false;
+      btnCreate.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="width:18px;height:18px;"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg> <span data-i18n="btnOpenInbox">${i18n[currentLang].btnOpenInbox}</span>`;
+
+      if (success) {
+        state.mainCount++; localStorage.setItem('gedadm-main-count', state.mainCount);
+        if (state.mainCount >= MAIN_QUOTA) {
+          state.mainCooldownEnd = nextMidnight();
+          localStorage.setItem('gedadm-main-cooldown', state.mainCooldownEnd);
+        }
+        updateMainQuotaUI(); markActiveUser(); incrementEmailCount(1);
+        domainSuffix.textContent = `@${state.activeProvider.domain}`;
+        showDashboard(); showToast((errs.length ? '⚠ ' + errs[0] + '\n' : '') + `${i18n[currentLang].toastSuccess} ${usedProviderName}!`);
+      } else {
+        btnCreate.disabled = false; updateMainQuotaUI(); showToast(summarizeErrs(errs), 'error');
+      }
+    }
+
+    function handleRandom() { usernameInput.value = 'ged-' + randomString(6); usernameTouched = true; }
+
+    // Tombol "Kotak masuk terbuka": pakai email lama jika masih aktif
+    async function handleOpenInbox() {
+      if (state.isCreating) return;
+      if (!usernameTouched) {
+        const item = state.history.length ? findLastActiveHistory() : null;
+        const provider = item ? providers.find(p => p.name === item.providerName) : null;
+        if (item && provider) {
+          state.activeProvider = provider; state.token = item.token; state.address = item.address; state.accountId = item.accountId;
+          domainSuffix.textContent = `@${provider.domain}`;
+          showDashboard(); showToast(i18n[currentLang].toastRestored);
+          return;
+        }
+      }
+      await handleCreate();
+    }
+
+    async function handleRandomAddr() {
+      if (!state.address) return;
+      try {
+        if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
+        state.messages = []; usernameInput.value = `ged-${randomString(6)}`; await handleCreate();
+      } catch (err) { showToast(err.message); }
+    }
+
+    function handleCustomAddr() {
+      const currentUser = state.address ? state.address.split('@')[0] : '';
+      showInputModal(currentUser, async (newUser) => {
+        try {
+          if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
+          state.messages = []; usernameInput.value = newUser; await handleCreate();
+        } catch (err) { showToast(err.message); }
+      });
+    }
+
+    async function handleReuse() {
+      if (!state.address) return;
+      fetchMessages(); showToast('Memuat ulang pesan...');
+    }
+
+    async function handleDeleteAddr() {
+      if (!confirm('Hapus alamat ini?')) return;
+      try {
+        if (state.activeProvider && state.token) await state.activeProvider.delete(state.token, state.accountId);
+        state.history = state.history.filter(h => h.address !== state.address);
+        localStorage.setItem('gedadm-history', JSON.stringify(state.history));
+        setLastAddress(null);
+        delete state.messageCache[state.address];
+        state.token = null; state.address = null; state.accountId = null; state.activeProvider = null; state.messages = [];
+        stopPolling(); showLanding(); showToast(i18n[currentLang].toastSessionDeleted);
+      } catch (err) { showToast('Gagal menghapus sesi'); }
+    }
+
+    function handleCopy() { if (state.address) copyToClipboard(state.address, 'toastCopied'); }
+
+    // ============================================================
+    // POLICY MODALS
+    // ============================================================
+    const POLICY_TEXT = {
+      id: {
+        privacy: [
+          "GedMail menghargai privasi Anda. Website ini berjalan di browser Anda dan tidak meminta akun, nama, atau password.",
+          [["1. Data di Perangkat Anda", "Alamat email yang Anda buat, token akses, riwayat, kuota harian, serta pengaturan (bahasa, tema, suara) disimpan di localStorage browser Anda sendiri. Data ini tidak dikirim ke server kami dan hilang jika Anda menghapus data browser."],
+           ["2. Statistik Anonim", "Kami memakai Firebase Realtime Database hanya untuk menghitung jumlah pengunjung, pengguna, dan email yang dibuat. Yang disimpan hanya angka total, tanpa isi pesan, alamat email, atau data pribadi Anda."],
+           ["3. Keamanan Pesan", "Email yang masuk bersifat publik. Siapa pun yang mengetahui alamat sementara Anda dapat membuka kotak masuknya. Jangan gunakan GedMail untuk informasi sensitif atau akun penting seperti perbankan."],
+           ["4. Pihak Ketiga", "Alamat dan pesan dikelola oleh penyedia email sementara pihak ketiga (Guerrilla Mail, Mail.tm, Mail.gw, dan GrabMail). Tampilan website memuat font dari Google Fonts. Harap tinjau kebijakan privasi masing-masing pihak."],
+           ["5. Penghapusan & Kontrol Anda", "Email sementara dihapus otomatis oleh penyedia setelah masa aktifnya habis. Anda juga dapat menghapus alamat, satu riwayat, atau semua riwayat kapan saja. Notifikasi browser bersifat opsional dan hanya aktif jika Anda mengizinkan."]]
+        ],
+        faq: [
+          "Jawaban singkat untuk pertanyaan yang paling sering muncul.",
+          [["Bagaimana cara memakai GedMail?", "Pilih nama dan domain (atau biarkan otomatis), lalu tekan Kotak masuk terbuka. Salin alamat yang muncul, pakai untuk mendaftar, dan pesan akan tampil di kotak masuk."],
+           ["Kenapa email belum masuk?", "Kotak masuk dicek otomatis setiap beberapa detik. Tunggu sebentar atau tekan tombol segarkan. Beberapa situs memblokir domain email sementara, jadi coba ganti domain di kolom pilihan domain."],
+           ["Berapa lama email aktif?", "Sekitar 1 jam sampai 5 hari tergantung penyedia. Sisa waktunya terlihat di bawah alamat email lewat hitung mundur dan bar kemajuan."],
+           ["Berapa kuota harian saya?", "25 email per hari, yaitu 15 dari halaman utama dan 10 dari generator. Kuota direset otomatis pukul 00.00 sesuai waktu perangkat Anda."],
+           ["Bisakah memakai email lama lagi?", "Bisa. Tombol Kotak masuk terbuka akan membuka email terakhir Anda selama masih aktif. Email lain bisa dibuka lewat menu Riwayat."],
+           ["Bagaimana dengan kode OTP?", "Kode verifikasi di email terdeteksi otomatis. Tekan Salin kode, baik di daftar pesan maupun di dalam pesan."],
+           ["Apakah aman membuka email, link, dan lampiran?", "Gambar dan pelacak diblokir secara default, skrip dihapus, dan link dibuka di tab baru. Tetap berhati-hati dengan link dan lampiran dari pengirim yang tidak dikenal."],
+           ["Apa yang tidak boleh dilakukan?", "Jangan dipakai untuk bank, akun penting, atau data sensitif. Inbox bersifat publik bagi siapa pun yang tahu alamatnya, dan email akan kedaluwarsa."]]
+        ],
+        terms: [
+          "Dengan menggunakan GedMail, Anda menyetujui syarat dan ketentuan berikut:",
+          [["1. Penggunaan yang Wajar", "Layanan ini gratis untuk pendaftaran singkat, verifikasi OTP, pengujian email, atau menghindari spam. Gunakan seperlunya dan jangan untuk akun yang tidak boleh hilang."],
+           ["2. Kuota Harian", "Setiap pengguna mendapat kuota 25 email per hari (15 dari halaman utama dan 10 dari generator). Kuota direset otomatis pukul 00.00 sesuai waktu perangkat Anda. Dilarang mencoba melewati batas kuota."],
+           ["3. Masa Aktif & Ketersediaan", "Masa aktif email berbeda tiap penyedia (sekitar 1 jam sampai 5 hari) dan bisa berubah tanpa pemberitahuan. Kami bergantung pada API pihak ketiga, jadi layanan tidak dijamin selalu tersedia. Jika penyedia down atau memblokir IP Anda, kami tidak bertanggung jawab."],
+           ["4. Larangan", "Anda dilarang menggunakan layanan ini untuk aktivitas ilegal, penipuan, phishing, pengiriman spam, pembuatan email massal otomatis (bot), atau penyalahgunaan sistem penyedia API."],
+           ["5. Batasan Tanggung Jawab", "Pengembang (BlugeddMC) tidak bertanggung jawab atas kerugian atau kehilangan data, termasuk email yang kedaluwarsa, akibat penggunaan aplikasi ini. Syarat ini dapat diperbarui sewaktu-waktu; dengan tetap menggunakan layanan, Anda menyetujui perubahannya."]]
+        ]
+      },
+      en: {
+        privacy: [
+          "GedMail respects your privacy. This website runs in your browser and does not ask for an account, name, or password.",
+          [["1. Data on Your Device", "The email addresses you create, access tokens, history, daily quota, and settings (language, theme, sound) are stored in your own browser's localStorage. This data is not sent to our server and disappears if you clear your browser data."],
+           ["2. Anonymous Statistics", "We use Firebase Realtime Database only to count visitors, users, and emails created. Only total numbers are stored, never message contents, email addresses, or your personal data."],
+           ["3. Message Security", "Incoming emails are public. Anyone who knows your temporary address can open its inbox. Do not use GedMail for sensitive information or important accounts such as banking."],
+           ["4. Third Parties", "Addresses and messages are handled by third-party temporary email providers (Guerrilla Mail, Mail.tm, Mail.gw, and GrabMail). The site loads fonts from Google Fonts. Please review each party's privacy policy."],
+           ["5. Deletion & Your Control", "Temporary emails are deleted automatically by the provider once they expire. You can also delete an address, a single history entry, or all history at any time. Browser notifications are optional and only active if you allow them."]]
+        ],
+        faq: [
+          "Quick answers to the most common questions.",
+          [["How do I use GedMail?", "Pick a name and domain (or leave it on auto), then tap Open inbox. Copy the address that appears, use it to sign up, and messages will show in the inbox."],
+           ["Why hasn't my email arrived?", "The inbox is checked automatically every few seconds. Wait a moment or tap the refresh button. Some sites block temporary email domains, so try another domain in the domain picker."],
+           ["How long does an email last?", "Roughly 1 hour to 5 days depending on the provider. The remaining time is shown under the address with a countdown and progress bar."],
+           ["What is my daily quota?", "25 emails per day: 15 from the main page and 10 from the generator. The quota resets automatically at 00:00 according to your device's time."],
+           ["Can I reuse an old email?", "Yes. The Open inbox button reopens your last email while it is still active. Other emails can be opened from the History menu."],
+           ["What about OTP codes?", "Verification codes in emails are detected automatically. Tap Copy code, either in the message list or inside the message."],
+           ["Is it safe to open emails, links, and attachments?", "Images and trackers are blocked by default, scripts are removed, and links open in a new tab. Stay careful with links and attachments from unknown senders."],
+           ["What should I not do?", "Do not use it for banking, important accounts, or sensitive data. Inboxes are public to anyone who knows the address, and emails expire."]]
+        ],
+        terms: [
+          "By using GedMail, you agree to the following terms and conditions:",
+          [["1. Fair Use", "This service is free for quick sign-ups, OTP verification, email testing, or avoiding spam. Use it as needed and not for accounts you cannot afford to lose."],
+           ["2. Daily Quota", "Each user gets a quota of 25 emails per day (15 from the main page and 10 from the generator). The quota resets automatically at 00:00 according to your device's time. Trying to bypass the quota is prohibited."],
+           ["3. Lifetime & Availability", "Email lifetime differs per provider (roughly 1 hour to 5 days) and may change without notice. We depend on third-party APIs, so the service is not guaranteed to be always available. If a provider is down or blocks your IP, we are not responsible."],
+           ["4. Prohibited Use", "You may not use this service for illegal activity, fraud, phishing, sending spam, automated bulk email creation (bots), or abusing the API providers' systems."],
+           ["5. Limitation of Liability", "The developer (BlugeddMC) is not liable for any loss or data loss, including expired emails, resulting from the use of this app. These terms may be updated at any time; by continuing to use the service you accept the changes."]]
+        ]
+      }
+    };
+    let openPolicyType = null;
+
+    function renderPolicy() {
+      if (!openPolicyType) return;
+      const t = i18n[currentLang];
+      const [intro, sections] = POLICY_TEXT[currentLang][openPolicyType];
+      policyTitle.textContent = openPolicyType === 'privacy' ? t.privacyPolicy : (openPolicyType === 'faq' ? t.faqTitle : t.termsOfService);
+      policyBody.innerHTML = `<p>${intro}</p>` + sections.map(([h, b]) => `<h4>${h}</h4><p>${b}</p>`).join('');
+    }
+
+    linkPrivacy.addEventListener('click', () => { openPolicyType = 'privacy'; renderPolicy(); openModal('policyOverlay'); });
+    linkTerms.addEventListener('click', () => { openPolicyType = 'terms'; renderPolicy(); openModal('policyOverlay'); });
+    $('linkFaq').addEventListener('click', () => { openPolicyType = 'faq'; renderPolicy(); openModal('policyOverlay'); });
+
+    btnClosePolicy.addEventListener('click', () => { openPolicyType = null; closeModal('policyOverlay'); });
+    policyOverlay.addEventListener('click', (e) => { if (e.target === policyOverlay) { openPolicyType = null; closeModal('policyOverlay'); } });
+
+    // ============================================================
+    // EVENT LISTENERS & KEYBOARD SHORTCUTS
+    // ============================================================
+    btnRandom.addEventListener('click', handleRandom);
+    btnCreate.addEventListener('click', handleOpenInbox);
+    usernameInput.addEventListener('input', () => { usernameTouched = true; });
+    domainSelect.addEventListener('change', () => { localStorage.setItem('gedadm-domain', domainSelect.value); usernameTouched = true; renderDomainMenu(); });
+    $('ddBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      const m = $('ddMenu'); const open = !m.classList.contains('open');
+      m.classList.toggle('open', open); $('ddBtn').setAttribute('aria-expanded', String(open));
+    });
+    document.addEventListener('click', (e) => { if (!e.target.closest('.dd-wrap')) closeDomainMenu(); });
+    btnCopy.addEventListener('click', handleCopy);
+    btnBack.addEventListener('click', showLanding);
+    btnRandomAddr.addEventListener('click', handleRandomAddr);
+    btnCustomAddr.addEventListener('click', handleCustomAddr);
+    btnReuse.addEventListener('click', handleReuse);
+    btnDeleteAddr.addEventListener('click', handleDeleteAddr);
+    btnRefresh.addEventListener('click', fetchMessages);
+    document.getElementById('btnCloseModal').addEventListener('click', closeModalFunc);
+    modalOverlay.addEventListener('click', (e) => { if (e.target === modalOverlay) closeModalFunc(); });
+    usernameInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') handleOpenInbox(); });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { closeAllModals(); closeDomainMenu(); }
+      // Alt+C untuk salin alamat
+      if (e.altKey && e.key.toLowerCase() === 'c') {
+        if (state.address) { e.preventDefault(); handleCopy(); }
+      }
+      // Alt+R untuk refresh
+      if (e.altKey && e.key.toLowerCase() === 'r') {
+        if (state.address) { e.preventDefault(); fetchMessages(); showToast('Refreshing...'); }
+      }
+    });
+
+    (function init() {
+      initTheme();
+      loadHistory();
+      setupWaveAnimation();
+      initFirebaseStats();
+      
+      // Initialize i18n
+      applyLanguage(currentLang);
+      langToggle.textContent = currentLang.toUpperCase();
+      
+      usernameInput.value = 'ged-' + randomString(6);
+
+      if (Date.now() > state.bulkCooldownEnd && state.bulkCount >= BULK_QUOTA) {
+        state.bulkCount = 0; localStorage.setItem('gedadm-bulk-count', '0');
+      }
+      if (Date.now() > state.mainCooldownEnd && state.mainCount >= MAIN_QUOTA) {
+        state.mainCount = 0; localStorage.setItem('gedadm-main-count', '0');
+      }
+
+      switchView('main');
+      updateMainQuotaUI();
+
+      setInterval(() => {
+        if (resetQuotaIfNewDay()) {
+          updateMainQuotaUI();
+          if (typeof updateBulkUIState === 'function') updateBulkUIState();
+          showToast(currentLang === 'id' ? 'Kuota sudah di-reset (00.00)' : 'Quota has been reset (00:00)');
+        }
+      }, 1000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && resetQuotaIfNewDay()) { updateMainQuotaUI(); if (typeof updateBulkUIState === 'function') updateBulkUIState(); }
+      });
+    })();
+
+  </script>
+
+<script>
+(function () {
+  const HASH = '519ac2d3021c892b381bae8150a89737a089ef924e3c83316b6b0a103916a56f', SALT = 'gedmail-adminfer-v1';
+  const $g = id => document.getElementById(id), hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  async function derive(pw, pin) {
+    const e = new TextEncoder(), k = await crypto.subtle.importKey('raw', e.encode(pw + '\u0000' + pin), 'PBKDF2', false, ['deriveBits']);
+    return hex(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt: e.encode(SALT), iterations: 100000 }, k, 256));
+  }
+  const unlock = ok => document.body.classList.toggle('locked', !ok);
+  unlock(sessionStorage.getItem('gedadm-ok') === '1');
+  $g('gBtn').onclick = async () => {
+    const lock = +localStorage.getItem('gedadm-lock') || 0;
+    if (Date.now() < lock) { $g('gErr').textContent = 'Terlalu banyak percobaan. Coba lagi ' + Math.ceil((lock - Date.now()) / 1000) + ' detik lagi.'; return; }
+    $g('gErr').textContent = 'Memeriksa...';
+    let h = '';
+    try { h = await derive($g('gPw').value, $g('gPin').value); } catch (e) { $g('gErr').textContent = 'Browser tidak mendukung (butuh HTTPS).'; return; }
+    if (h === HASH) { sessionStorage.setItem('gedadm-ok', '1'); localStorage.setItem('gedadm-fail', '0'); $g('gPw').value = ''; $g('gPin').value = ''; $g('gErr').textContent = ''; unlock(true); }
+    else {
+      const f = (+localStorage.getItem('gedadm-fail') || 0) + 1; localStorage.setItem('gedadm-fail', f);
+      if (f >= 5) { localStorage.setItem('gedadm-lock', Date.now() + 60000); localStorage.setItem('gedadm-fail', '0'); }
+      $g('gErr').textContent = 'Password atau PIN salah.';
+    }
+  };
+  $g('gPin').addEventListener('keydown', e => { if (e.key === 'Enter') $g('gBtn').click(); });
+  $g('linkAdminOut').onclick = () => { sessionStorage.removeItem('gedadm-ok'); unlock(false); };
+})();
 </script>
 </body>
-</html>
+    </html>

@@ -252,6 +252,24 @@
     .status-indicator.online { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.5); }
     .status-indicator.offline { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.5); }
 
+    .domain-select { appearance: none; -webkit-appearance: none; border: none; border-left: 1px solid var(--border); background: var(--surface); color: var(--text-muted); font-family: inherit; font-weight: 700; font-size: 0.9rem; padding: 0 14px; max-width: 46%; cursor: pointer; outline: none; text-overflow: ellipsis; }
+    .domain-select:focus { color: var(--primary); }
+    .expiry-bar { height: 6px; border-radius: 6px; background: var(--surface-2); border: 1px solid var(--border); overflow: hidden; margin: 2px 4px 0; }
+    .expiry-bar i { display: block; height: 100%; width: 0; background: var(--primary-grad, var(--primary)); border-radius: 6px; transition: width 1s linear, background 0.3s; }
+    .expiry-bar i.soon { background: #f59e0b; }
+    .expiry-bar i.gone { background: #ef4444; }
+    .msg-flags { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+    .msg-otp { border: 1px solid var(--primary); background: transparent; color: var(--primary); font-family: inherit; font-weight: 800; font-size: 0.8rem; padding: 6px 12px; border-radius: 10px; cursor: pointer; }
+    .msg-otp:active { transform: scale(0.97); }
+    .msg-att { font-size: 0.78rem; color: var(--text-muted); font-weight: 700; }
+    .safe-note { font-size: 0.8rem; color: var(--text-muted); background: var(--surface-2); border: 1px dashed var(--border); border-radius: 12px; padding: 10px 12px; margin: 0 0 12px; line-height: 1.5; }
+    .att-box { margin-top: 16px; border: 1px solid var(--border); border-radius: var(--radius-md); background: var(--surface-2); padding: 12px 14px; }
+    .att-box h5 { font-size: 0.85rem; margin-bottom: 8px; color: var(--text); }
+    .att-item { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--border); font-size: 0.88rem; }
+    .att-item:first-of-type { border-top: none; }
+    .att-name { word-break: break-all; font-weight: 700; color: var(--text); }
+    .att-size { color: var(--text-muted); font-size: 0.75rem; font-weight: 600; }
+    .bulk-tools { display: flex; gap: 10px; margin: -8px 0 16px; flex-wrap: wrap; }
     .status-line { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.8rem; font-weight: 700; color: var(--text-muted); margin-top: -8px; padding-left: 6px; }
     .status-line .status-indicator { margin-left: 0; flex-shrink: 0; }
     .status-line .sep { opacity: 0.5; }
@@ -507,7 +525,8 @@
 
           <div class="input-group">
             <input type="text" id="usernameInput" placeholder="air-kitten" autocomplete="off" spellcheck="false">
-            <span class="input-suffix" id="domainSuffix">@auto</span>
+            <span id="domainSuffix" style="display:none">@auto</span>
+            <select class="domain-select" id="domainSelect" aria-label="Domain"></select>
           </div>
 
           <div class="action-row">
@@ -632,6 +651,7 @@
           <div class="trust-links">
             <a id="linkPrivacy" data-i18n="privacyPolicy">Kebijakan Privasi</a>
             <a id="linkTerms" data-i18n="termsOfService">Syarat Layanan</a>
+            <a id="linkFaq" data-i18n="faqTitle">FAQ</a>
           </div>
         </div>
 
@@ -668,8 +688,9 @@
           <span id="providerStatus" class="status-indicator" title="Provider Status"></span>
           <span id="statusText">—</span>
           <span class="sep">·</span>
-          <span id="dashExpiry" class="expiry-text" data-expires="0"></span>
+          <span id="dashExpiry" class="expiry-text" data-expires="0" data-ttl="0"></span>
         </div>
+        <div class="expiry-bar" id="expiryBar" aria-hidden="true"><i id="expiryFill"></i></div>
 
         <div class="dash-actions">
           <button id="btnRandomAddr" class="btn btn-outline">
@@ -734,6 +755,10 @@
         <button id="btnGenerateBulk" class="btn btn-primary" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 12px;">
           Generate 10 Email
         </button>
+      </div>
+      <div class="bulk-tools" id="bulkTools" style="display:none">
+        <button id="btnCopyAllBulk" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" data-i18n="copyAll">Salin semua</button>
+        <button id="btnDownloadBulk" class="btn btn-outline" style="padding: 8px 14px; font-size: 0.8rem; border-radius:10px;" data-i18n="downloadTxt">Unduh .txt</button>
       </div>
       <ul id="bulkList" class="bulk-list"></ul>
     </div>
@@ -875,7 +900,7 @@
         inboxTitle: "Kotak Masuk", btnBack: "Kembali", btnRandomAddr: "Alamat acak", btnCustomAddr: "Alamat khusus", btnReuse: "Gunakan kembali", btnDeleteAddr: "Hapus alamat", messagesTitle: "Pesan",
         historyTitle: "Riwayat Email", historySubtitle: "Daftar email yang pernah kamu buat", btnDeleteAll: "Hapus Semua",
         bulkTitle: "Buat 10 Email", bulkSubtitle: "Generate email sekaligus",
-        modalCustomAddrTitle: "Ubah Alamat Email", modalCustomAddrDesc: "Masukkan nama email baru", btnCancel: "Batal", btnSave: "Simpan", lastUpdated: "Terakhir diperbarui: Hari ini",
+        modalCustomAddrTitle: "Ubah Alamat Email", modalCustomAddrDesc: "Masukkan nama email baru", btnCancel: "Batal", btnSave: "Simpan", lastUpdated: "Terakhir diperbarui: Hari ini", faqTitle: "FAQ", copyAll: "Salin semua", downloadTxt: "Unduh .txt", toastAllCopied: "Semua alamat disalin!", copyCodeBtn: "Salin kode", otpDetected: "Kode Verifikasi / OTP Terdeteksi", attachmentsLabel: "Lampiran", download: "Unduh", safeNote: "Gambar dan pelacak diblokir. Link terbuka di tab baru, periksa dulu sebelum mengklik.", showImages: "Tampilkan Gambar (Buka Blokir)", fromLabel: "Dari", noSubject: "(tanpa subjek)", emptyMsg: "Pesan kosong.", autoOpt: "otomatis", randomOnly: "acak", attFail: "Gagal mengunduh lampiran",
         noMessages: "Belum ada pesan", noMessagesDesc: "Pesan baru akan langsung muncul di sini begitu tiba.",
         emptyHistory: "Belum ada riwayat email.", emptyBulk: "Belum ada email yang di-generate.",
         active: "Aktif", expired: "Kedaluwarsa", open: "Buka", delete: "Hapus", copy: "Salin",
@@ -908,7 +933,7 @@
         inboxTitle: "Inbox", btnBack: "Back", btnRandomAddr: "Random address", btnCustomAddr: "Custom address", btnReuse: "Reuse", btnDeleteAddr: "Delete address", messagesTitle: "Messages",
         historyTitle: "Email History", historySubtitle: "List of emails you've created", btnDeleteAll: "Delete All",
         bulkTitle: "Create 10 Emails", bulkSubtitle: "Generate emails at once",
-        modalCustomAddrTitle: "Change Email Address", modalCustomAddrDesc: "Enter a new email name", btnCancel: "Cancel", btnSave: "Save", lastUpdated: "Last updated: Today",
+        modalCustomAddrTitle: "Change Email Address", modalCustomAddrDesc: "Enter a new email name", btnCancel: "Cancel", btnSave: "Save", lastUpdated: "Last updated: Today", faqTitle: "FAQ", copyAll: "Copy all", downloadTxt: "Download .txt", toastAllCopied: "All addresses copied!", copyCodeBtn: "Copy code", otpDetected: "Verification / OTP Code Detected", attachmentsLabel: "Attachments", download: "Download", safeNote: "Images and trackers are blocked. Links open in a new tab, check them before clicking.", showImages: "Show Images (Unblock)", fromLabel: "From", noSubject: "(no subject)", emptyMsg: "Empty message.", autoOpt: "auto", randomOnly: "random", attFail: "Failed to download attachment",
         noMessages: "No messages yet", noMessagesDesc: "New messages will appear here as soon as they arrive.",
         emptyHistory: "No email history yet.", emptyBulk: "No generated emails yet.",
         active: "Active", expired: "Expired", open: "Open", delete: "Delete", copy: "Copy",
@@ -936,6 +961,7 @@
       updateMainQuotaUI();
       updateBulkUIState();
       if (typeof renderPolicy === 'function') renderPolicy();
+      try { buildDomainSelect(); } catch (e) {}
       // Hanya segarkan teks di tampilan yang sedang terbuka, JANGAN pindah halaman
       try {
         if (dashboard.classList.contains('active')) renderMessages();
@@ -1014,7 +1040,7 @@
         const res = await fetch(`https://api.guerrillamail.com/ajax.php?f=fetch_email&email_id=${id}&sid_token=${token}`);
         if (!res.ok) throw new Error('Gagal memuat isi');
         const data = await res.json();
-        return { subject: data.mail_subject, from: data.mail_from, createdAt: data.mail_timestamp * 1000, html: data.mail_body, text: data.mail_body.replace(/<[^>]*>?/gm, '') };
+        return { subject: data.mail_subject, from: data.mail_from, createdAt: data.mail_timestamp * 1000, html: data.mail_body, text: data.mail_body.replace(/<[^>]*>?/gm, ''), attachments: (Array.isArray(data.att_info) ? data.att_info : []).map(a => ({ name: a.f, type: a.t, size: null, url: `https://api.guerrillamail.com/ajax.php?f=get_att&email_id=${id}&part_id=${a.p}&sid_token=${token}` })) };
       },
       async delete(token) { await fetch(`https://api.guerrillamail.com/ajax.php?f=forget_me&sid_token=${token}`); }
     };
@@ -1036,13 +1062,13 @@
         const res = await fetch('https://api.mail.tm/messages', { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error('Gagal memuat pesan');
         const data = await res.json();
-        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime() }));
+        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime(), hasAtt: !!item.hasAttachments }));
       },
       async getMessageDetail(token, id) {
         const res = await fetch(`https://api.mail.tm/messages/${id}`, { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error('Gagal memuat isi');
         const data = await res.json();
-        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '' };
+        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: 'https://api.mail.tm' + a.downloadUrl, headers: { Authorization: `Bearer ${token}` } })) };
       },
       async delete(token, accountId) {
         if(accountId) await fetch(`https://api.mail.tm/accounts/${accountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
@@ -1066,13 +1092,13 @@
         const res = await fetch('https://api.mail.gw/messages', { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error('Gagal memuat pesan');
         const data = await res.json();
-        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime() }));
+        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime(), hasAtt: !!item.hasAttachments }));
       },
       async getMessageDetail(token, id) {
         const res = await fetch(`https://api.mail.gw/messages/${id}`, { headers: { Authorization: `Bearer ${token}` } });
         if (!res.ok) throw new Error('Gagal memuat isi');
         const data = await res.json();
-        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '' };
+        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: 'https://api.mail.gw' + a.downloadUrl, headers: { Authorization: `Bearer ${token}` } })) };
       },
       async delete(token, accountId) {
         if(accountId) await fetch(`https://api.mail.gw/accounts/${accountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
@@ -1080,7 +1106,7 @@
     };
 
     const secMailProvider = {
-      name: '1secmail', domain: '1secmail.com', ttl: 24 * 60 * 60 * 1000,
+      name: '1secmail', domain: '1secmail.com', randomOnly: true, ttl: 24 * 60 * 60 * 1000,
       async create(username) {
         const res = await fetch('https://www.1secmail.com/api/v1/?action=genRandomMailbox&count=1');
         if (!res.ok) throw new Error('Gagal terhubung');
@@ -1101,7 +1127,7 @@
         const res = await fetch(`https://www.1secmail.com/api/v1/?action=readMessage&login=${login}&domain=${domain}&id=${id}`);
         if (!res.ok) throw new Error('Gagal memuat isi');
         const data = await res.json();
-        return { subject: data.subject, from: data.from, createdAt: new Date(data.date).getTime(), html: data.htmlBody || '', text: data.textBody || '' };
+        return { subject: data.subject, from: data.from, createdAt: new Date(data.date).getTime(), html: data.htmlBody || '', text: data.textBody || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: `https://www.1secmail.com/api/v1/?action=download&login=${login}&domain=${domain}&id=${id}&file=${encodeURIComponent(a.filename)}` })) };
       },
       async delete(token) { return; }
     };
@@ -1165,7 +1191,7 @@
     const viewMain = $('view-main'); const viewHistory = $('view-history'); const viewBulk = $('view-bulk');
     const bottomNav = $('bottomNav');
     
-    const usernameInput = $('usernameInput'); const domainSuffix = $('domainSuffix');
+    const usernameInput = $('usernameInput'); const domainSuffix = $('domainSuffix'); const domainSelect = $('domainSelect');
     const btnRandom = $('btnRandom'); const btnCreate = $('btnCreate');
     const currentEmail = $('currentEmail'); const btnCopy = $('btnCopy');
     const btnQR = $('btnQR'); const btnBack = $('btnBack'); const btnRandomAddr = $('btnRandomAddr');
@@ -1192,6 +1218,75 @@
 
     const landingTopControls = $('landingTopControls');
     const dashboardHeaderActions = $('dashboardHeaderActions');
+
+
+    // ============================================================
+    // FITUR TAMBAHAN: OTP, SANITASI EMAIL, PILIH DOMAIN, BULK
+    // ============================================================
+    const tr = (idText, enText) => currentLang === 'id' ? idText : enText;
+
+    function extractOtp(text) {
+      if (!text) return null;
+      const t = String(text).replace(/\s+/g, ' ');
+      const hasKw = /(kode|code|otp|pin|verifikasi|verification|passcode|token|one[- ]time)/i.test(t);
+      const kwRe = /(?:kode|code|otp|pin|verifikasi|verification|passcode|token|one[- ]time)[^0-9]{0,40}(\d{3}[ -]?\d{3}|\d{4,8})\b/gi;
+      let m;
+      while ((m = kwRe.exec(t)) !== null) {
+        const c = m[1].replace(/[ -]/g, '');
+        if (!/^(19|20)\d{2}$/.test(c)) return c;
+      }
+      m = t.match(/\b(\d{4,8})\b[^0-9]{0,30}(?:adalah kode|is your|is the code|merupakan kode)/i);
+      if (m) return m[1];
+      if (!hasKw) return null;
+      const nums = (t.match(/\b\d{4,8}\b/g) || []).filter(n => !/^(19|20)\d{2}$/.test(n));
+      return nums.find(n => n.length === 6) || nums[0] || null;
+    }
+
+    function sanitizeEmailHtml(html) {
+      const doc = new DOMParser().parseFromString(html, 'text/html');
+      doc.querySelectorAll('script, iframe, frame, object, embed, form, link, base, meta[http-equiv], noscript').forEach(el => el.remove());
+      doc.querySelectorAll('*').forEach(el => {
+        [...el.attributes].forEach(a => {
+          if (/^on/i.test(a.name)) el.removeAttribute(a.name);
+          if (/^(href|src|xlink:href|action)$/i.test(a.name) && /^\s*javascript:/i.test(a.value)) el.removeAttribute(a.name);
+        });
+      });
+      doc.querySelectorAll('a').forEach(a => { a.setAttribute('target', '_blank'); a.setAttribute('rel', 'noopener noreferrer nofollow'); });
+      return '<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer"></head>' + doc.body.outerHTML + '</html>';
+    }
+
+    function formatBytes(n) {
+      if (!n && n !== 0) return '';
+      if (n < 1024) return n + ' B';
+      if (n < 1048576) return (n / 1024).toFixed(1) + ' KB';
+      return (n / 1048576).toFixed(1) + ' MB';
+    }
+
+    async function downloadAttachment(att) {
+      try {
+        const res = await fetch(att.url, { headers: att.headers || {} });
+        if (!res.ok) throw new Error('bad status');
+        const blob = await res.blob();
+        const a = document.createElement('a');
+        a.href = URL.createObjectURL(blob); a.download = att.name || 'attachment';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+      } catch (e) {
+        if (att.headers) { showToast(i18n[currentLang].attFail); return; }
+        window.open(att.url, '_blank', 'noopener'); // penyedia tanpa CORS: buka langsung
+      }
+    }
+
+    function buildDomainSelect() {
+      const sel = $('domainSelect'); if (!sel) return;
+      const pref = localStorage.getItem('gedmail-domain') || 'auto';
+      const t = i18n[currentLang];
+      sel.innerHTML = `<option value="auto">@${t.autoOpt}</option>` +
+        providers.map(p => `<option value="${p.name}">@${p.domain}${p.randomOnly ? ' (' + t.randomOnly + ')' : ''}</option>`).join('');
+      sel.value = [...sel.options].some(o => o.value === pref) ? pref : 'auto';
+    }
+
+    function bulkAddressesText() { return state.bulkEmails.map(e => e.address).join('\n'); }
 
     // ============================================================
     // EXPIRY (REAL TIME) & LAST EMAIL
@@ -1224,7 +1319,16 @@
         el.textContent = rem <= 0 ? t.expiredLabel : `${t.expiresIn} ${formatRemaining(rem)}`;
       });
     }
-    setInterval(tickExpiry, 1000);
+    function tickExpiryBar() {
+      const fill = document.getElementById('expiryFill'); const ref = document.getElementById('dashExpiry');
+      if (!fill || !ref) return;
+      const exp = parseInt(ref.getAttribute('data-expires') || '0'); const ttl = parseInt(ref.getAttribute('data-ttl') || '0');
+      if (!exp || !ttl) { fill.style.width = '0%'; return; }
+      const rem = exp - Date.now();
+      fill.style.width = Math.max(0, Math.min(100, (rem / ttl) * 100)) + '%';
+      fill.className = rem <= 0 ? 'gone' : (rem < 10 * 60 * 1000 ? 'soon' : '');
+    }
+    setInterval(() => { tickExpiry(); tickExpiryBar(); }, 1000);
 
     function setLastAddress(address) {
       if (address) localStorage.setItem('gedmail-last', address); else localStorage.removeItem('gedmail-last');
@@ -1508,7 +1612,7 @@
     function showLanding() {
       landing.style.display = 'flex'; dashboard.classList.remove('active');
       stopPolling(); state.messages = [];
-      domainSuffix.textContent = '@auto';
+      domainSuffix.textContent = '@auto'; buildDomainSelect();
       usernameInput.value = 'ged-' + randomString(6); usernameTouched = false;
       updateMainQuotaUI(); updateNavVisibility(); updateThemeTogglePosition();
     }
@@ -1517,6 +1621,9 @@
       landing.style.display = 'none'; dashboard.classList.add('active');
       currentEmail.textContent = state.address; currentEmail.scrollLeft = 0;
       $('dashExpiry').setAttribute('data-expires', getExpiryOf(state.address));
+      { const hh = state.history.find(x => x.address === state.address); const pp = hh ? providers.find(x => x.name === hh.providerName) : null;
+        $('dashExpiry').setAttribute('data-ttl', pp ? pp.ttl : (state.activeProvider ? state.activeProvider.ttl : 0)); }
+      tickExpiryBar();
       $('statusText').textContent = `${state.activeProvider ? state.activeProvider.name : ''}`;
       tickExpiry();
       setLastAddress(state.address);
@@ -1614,6 +1721,7 @@
           bulkList.appendChild(li);
         });
       }
+      const bt = $('bulkTools'); if (bt) bt.style.display = state.bulkEmails.length ? 'flex' : 'none';
       updateBulkUIState();
     }
 
@@ -1658,6 +1766,16 @@
     btnClearBulk.addEventListener('click', () => {
       if (state.bulkEmails.length === 0 || !confirm('Hapus semua daftar?')) return;
       state.bulkEmails = []; renderBulk();
+    });
+
+    $('btnCopyAllBulk').addEventListener('click', () => { if (state.bulkEmails.length) copyToClipboard(bulkAddressesText(), 'toastAllCopied'); });
+    $('btnDownloadBulk').addEventListener('click', () => {
+      if (!state.bulkEmails.length) return;
+      const blob = new Blob([bulkAddressesText() + '\n'], { type: 'text/plain' });
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+      a.download = `gedmail-emails-${todayKey()}.txt`;
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(a.href), 10000);
     });
 
     btnGenerateBulk.addEventListener('click', async () => {
@@ -1780,6 +1898,18 @@
           <div class="msg-subject">${escapeHtml(msg.subject)}</div>
           <div class="msg-intro">${escapeHtml(msg.intro)}</div>
         `;
+        const listOtp = extractOtp((msg.subject || '') + ' ' + (msg.intro || ''));
+        if (listOtp || msg.hasAtt) {
+          const flags = document.createElement('div'); flags.className = 'msg-flags';
+          if (listOtp) {
+            const b = document.createElement('button'); b.className = 'msg-otp';
+            b.textContent = `${i18n[currentLang].copyCodeBtn} ${listOtp}`;
+            b.addEventListener('click', (ev) => { ev.stopPropagation(); copyToClipboard(listOtp, 'toastOtpCopied'); });
+            flags.appendChild(b);
+          }
+          if (msg.hasAtt) { const a = document.createElement('span'); a.className = 'msg-att'; a.textContent = '📎 ' + i18n[currentLang].attachmentsLabel; flags.appendChild(a); }
+          li.appendChild(flags);
+        }
         li.addEventListener('click', () => openMessage(msg.id));
         ul.appendChild(li);
       });
@@ -1797,47 +1927,50 @@
         openModal('modalOverlay');
 
         const msg = await state.activeProvider.getMessageDetail(state.token, id);
-        modalSubject.textContent = msg.subject || '(tanpa subjek)';
-        modalMeta.textContent = `Dari: ${msg.from || '?'} · ${formatTime(msg.createdAt)}`;
-        
+        const T = i18n[currentLang];
+        modalSubject.textContent = msg.subject || T.noSubject;
+        modalMeta.textContent = `${T.fromLabel}: ${msg.from || '?'} · ${formatTime(msg.createdAt)}`;
+
         modalBody.innerHTML = '';
 
         let rawText = msg.text || '';
         if (!rawText && msg.html) rawText = msg.html.replace(/<[^>]+>/g, ' ');
 
-        const otpMatches = rawText.match(/\b\d{4,8}\b/g);
-        if (otpMatches && otpMatches.length > 0) {
-          const bestOtp = otpMatches.sort((a, b) => b.length - a.length)[0];
+        const bestOtp = extractOtp((msg.subject || '') + ' ' + rawText);
+        if (bestOtp) {
           const banner = document.createElement('div'); banner.className = 'otp-banner';
-          banner.innerHTML = `
-            <div>
-              <div class="otp-label">Kode Verifikasi / OTP Terdeteksi</div>
-              <div class="otp-code">${bestOtp}</div>
-            </div>
-            <button class="btn btn-primary" onclick="copyOTP('${bestOtp}')" style="padding: 10px 20px; font-size: 0.9rem; border-radius: 10px;">Salin Kode</button>
-          `;
+          banner.innerHTML = `<div><div class="otp-label">${T.otpDetected}</div><div class="otp-code">${escapeHtml(bestOtp)}</div></div>`;
+          const btn = document.createElement('button'); btn.className = 'btn btn-primary'; btn.textContent = T.copyCodeBtn;
+          btn.style.cssText = 'padding: 10px 20px; font-size: 0.9rem; border-radius: 10px;';
+          btn.addEventListener('click', () => copyToClipboard(bestOtp, 'toastOtpCopied'));
+          banner.appendChild(btn);
           modalBody.appendChild(banner);
         }
 
         if (msg.html && msg.html.length > 0) {
+          const note = document.createElement('div'); note.className = 'safe-note'; note.textContent = '🛡️ ' + T.safeNote;
+          modalBody.appendChild(note);
+
           const iframeWrapper = document.createElement('div');
           iframeWrapper.style.position = 'relative';
-          
+
+          const clean = sanitizeEmailHtml(msg.html);
+          const cspFor = (allowImg) => `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'none'; style-src 'unsafe-inline'; img-src ${allowImg ? 'https: http: data:' : 'data:'}; font-src data:; form-action 'none'; frame-src 'none'; base-uri 'none';">`;
+
           const iframe = document.createElement('iframe');
-          iframe.sandbox = 'allow-same-origin';
-          // CSP: Block external images/scripts to prevent tracking pixels
-          const csp = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; img-src 'self' data:; font-src 'self' data:;">`;
-          iframe.srcdoc = csp + msg.html;
-          
+          iframe.setAttribute('sandbox', 'allow-same-origin allow-popups allow-popups-to-escape-sandbox');
+          iframe.setAttribute('referrerpolicy', 'no-referrer');
+          iframe.addEventListener('load', () => {
+            try { const h = iframe.contentDocument.documentElement.scrollHeight; iframe.style.height = Math.min(Math.max(h + 8, 200), 2000) + 'px'; } catch (e) {}
+          });
+          iframe.srcdoc = cspFor(false) + clean;
+
           const btnShowImages = document.createElement('button');
           btnShowImages.className = 'btn btn-outline';
-          btnShowImages.textContent = 'Tampilkan Gambar (Buka Blokir)';
+          btnShowImages.textContent = T.showImages;
           btnShowImages.style.marginTop = '12px';
           btnShowImages.style.width = '100%';
-          btnShowImages.onclick = () => {
-            iframe.srcdoc = msg.html; // Reload without CSP
-            btnShowImages.remove();
-          };
+          btnShowImages.onclick = () => { iframe.srcdoc = cspFor(true) + clean; btnShowImages.remove(); };
 
           iframeWrapper.appendChild(iframe);
           iframeWrapper.appendChild(btnShowImages);
@@ -1845,7 +1978,24 @@
         } else if (msg.text) {
           const pre = document.createElement('pre'); pre.textContent = msg.text; modalBody.appendChild(pre);
         } else {
-          modalBody.innerHTML += '<p style="color:var(--text-muted);">Pesan kosong.</p>';
+          const em = document.createElement('p'); em.style.color = 'var(--text-muted)'; em.textContent = T.emptyMsg; modalBody.appendChild(em);
+        }
+
+        if (msg.attachments && msg.attachments.length) {
+          const box = document.createElement('div'); box.className = 'att-box';
+          const h = document.createElement('h5'); h.textContent = `📎 ${T.attachmentsLabel} (${msg.attachments.length})`; box.appendChild(h);
+          msg.attachments.forEach(att => {
+            const row = document.createElement('div'); row.className = 'att-item';
+            const info = document.createElement('div');
+            const nm = document.createElement('div'); nm.className = 'att-name'; nm.textContent = att.name || 'file';
+            const sz = document.createElement('div'); sz.className = 'att-size'; sz.textContent = [att.type, formatBytes(att.size)].filter(Boolean).join(' · ');
+            info.appendChild(nm); info.appendChild(sz);
+            const dl = document.createElement('button'); dl.className = 'btn btn-outline'; dl.textContent = T.download;
+            dl.style.cssText = 'padding: 8px 14px; font-size: 0.8rem; border-radius:10px; flex-shrink:0;';
+            dl.addEventListener('click', () => downloadAttachment(att));
+            row.appendChild(info); row.appendChild(dl); box.appendChild(row);
+          });
+          modalBody.appendChild(box);
         }
       } catch (err) {
         modalSubject.textContent = 'Error';
@@ -1876,8 +2026,10 @@
       state.isCreating = true; btnCreate.disabled = true;
       let success = false; let usedProviderName = null;
 
-      for (let i = 0; i < providers.length; i++) {
-        const provider = providers[i];
+      const chosenDomain = localStorage.getItem('gedmail-domain') || 'auto';
+      const tryList = chosenDomain === 'auto' ? providers : providers.filter(p => p.name === chosenDomain);
+      for (let i = 0; i < tryList.length; i++) {
+        const provider = tryList[i];
         btnCreate.innerHTML = `<span class="spinner"></span> Cek ${provider.name}...`;
         try {
           const account = await provider.create(username);
@@ -1973,6 +2125,17 @@
            ["4. Pihak Ketiga", "Alamat dan pesan dikelola oleh penyedia email sementara pihak ketiga (Guerrilla Mail, Mail.tm, Mail.gw, dan 1secmail). Tampilan website memuat font dari Google Fonts. Harap tinjau kebijakan privasi masing-masing pihak."],
            ["5. Penghapusan & Kontrol Anda", "Email sementara dihapus otomatis oleh penyedia setelah masa aktifnya habis. Anda juga dapat menghapus alamat, satu riwayat, atau semua riwayat kapan saja. Notifikasi browser bersifat opsional dan hanya aktif jika Anda mengizinkan."]]
         ],
+        faq: [
+          "Jawaban singkat untuk pertanyaan yang paling sering muncul.",
+          [["Bagaimana cara memakai GedMail?", "Pilih nama dan domain (atau biarkan otomatis), lalu tekan Kotak masuk terbuka. Salin alamat yang muncul, pakai untuk mendaftar, dan pesan akan tampil di kotak masuk."],
+           ["Kenapa email belum masuk?", "Kotak masuk dicek otomatis setiap beberapa detik. Tunggu sebentar atau tekan tombol segarkan. Beberapa situs memblokir domain email sementara, jadi coba ganti domain di kolom pilihan domain."],
+           ["Berapa lama email aktif?", "Sekitar 1 sampai 24 jam tergantung penyedia. Sisa waktunya terlihat di bawah alamat email lewat hitung mundur dan bar kemajuan."],
+           ["Berapa kuota harian saya?", "25 email per hari, yaitu 15 dari halaman utama dan 10 dari generator. Kuota direset otomatis pukul 00.00 sesuai waktu perangkat Anda."],
+           ["Bisakah memakai email lama lagi?", "Bisa. Tombol Kotak masuk terbuka akan membuka email terakhir Anda selama masih aktif. Email lain bisa dibuka lewat menu Riwayat."],
+           ["Bagaimana dengan kode OTP?", "Kode verifikasi di email terdeteksi otomatis. Tekan Salin kode, baik di daftar pesan maupun di dalam pesan."],
+           ["Apakah aman membuka email, link, dan lampiran?", "Gambar dan pelacak diblokir secara default, skrip dihapus, dan link dibuka di tab baru. Tetap berhati-hati dengan link dan lampiran dari pengirim yang tidak dikenal."],
+           ["Apa yang tidak boleh dilakukan?", "Jangan dipakai untuk bank, akun penting, atau data sensitif. Inbox bersifat publik bagi siapa pun yang tahu alamatnya, dan email akan kedaluwarsa."]]
+        ],
         terms: [
           "Dengan menggunakan GedMail, Anda menyetujui syarat dan ketentuan berikut:",
           [["1. Penggunaan yang Wajar", "Layanan ini gratis untuk pendaftaran singkat, verifikasi OTP, pengujian email, atau menghindari spam. Gunakan seperlunya dan jangan untuk akun yang tidak boleh hilang."],
@@ -1991,6 +2154,17 @@
            ["4. Third Parties", "Addresses and messages are handled by third-party temporary email providers (Guerrilla Mail, Mail.tm, Mail.gw, and 1secmail). The site loads fonts from Google Fonts. Please review each party's privacy policy."],
            ["5. Deletion & Your Control", "Temporary emails are deleted automatically by the provider once they expire. You can also delete an address, a single history entry, or all history at any time. Browser notifications are optional and only active if you allow them."]]
         ],
+        faq: [
+          "Quick answers to the most common questions.",
+          [["How do I use GedMail?", "Pick a name and domain (or leave it on auto), then tap Open inbox. Copy the address that appears, use it to sign up, and messages will show in the inbox."],
+           ["Why hasn't my email arrived?", "The inbox is checked automatically every few seconds. Wait a moment or tap the refresh button. Some sites block temporary email domains, so try another domain in the domain picker."],
+           ["How long does an email last?", "Roughly 1 to 24 hours depending on the provider. The remaining time is shown under the address with a countdown and progress bar."],
+           ["What is my daily quota?", "25 emails per day: 15 from the main page and 10 from the generator. The quota resets automatically at 00:00 according to your device's time."],
+           ["Can I reuse an old email?", "Yes. The Open inbox button reopens your last email while it is still active. Other emails can be opened from the History menu."],
+           ["What about OTP codes?", "Verification codes in emails are detected automatically. Tap Copy code, either in the message list or inside the message."],
+           ["Is it safe to open emails, links, and attachments?", "Images and trackers are blocked by default, scripts are removed, and links open in a new tab. Stay careful with links and attachments from unknown senders."],
+           ["What should I not do?", "Do not use it for banking, important accounts, or sensitive data. Inboxes are public to anyone who knows the address, and emails expire."]]
+        ],
         terms: [
           "By using GedMail, you agree to the following terms and conditions:",
           [["1. Fair Use", "This service is free for quick sign-ups, OTP verification, email testing, or avoiding spam. Use it as needed and not for accounts you cannot afford to lose."],
@@ -2007,12 +2181,13 @@
       if (!openPolicyType) return;
       const t = i18n[currentLang];
       const [intro, sections] = POLICY_TEXT[currentLang][openPolicyType];
-      policyTitle.textContent = openPolicyType === 'privacy' ? t.privacyPolicy : t.termsOfService;
+      policyTitle.textContent = openPolicyType === 'privacy' ? t.privacyPolicy : (openPolicyType === 'faq' ? t.faqTitle : t.termsOfService);
       policyBody.innerHTML = `<p>${intro}</p>` + sections.map(([h, b]) => `<h4>${h}</h4><p>${b}</p>`).join('');
     }
 
     linkPrivacy.addEventListener('click', () => { openPolicyType = 'privacy'; renderPolicy(); openModal('policyOverlay'); });
     linkTerms.addEventListener('click', () => { openPolicyType = 'terms'; renderPolicy(); openModal('policyOverlay'); });
+    $('linkFaq').addEventListener('click', () => { openPolicyType = 'faq'; renderPolicy(); openModal('policyOverlay'); });
 
     btnClosePolicy.addEventListener('click', () => { openPolicyType = null; closeModal('policyOverlay'); });
     policyOverlay.addEventListener('click', (e) => { if (e.target === policyOverlay) { openPolicyType = null; closeModal('policyOverlay'); } });
@@ -2023,6 +2198,7 @@
     btnRandom.addEventListener('click', handleRandom);
     btnCreate.addEventListener('click', handleOpenInbox);
     usernameInput.addEventListener('input', () => { usernameTouched = true; });
+    domainSelect.addEventListener('change', () => { localStorage.setItem('gedmail-domain', domainSelect.value); usernameTouched = true; });
     btnCopy.addEventListener('click', handleCopy);
     btnBack.addEventListener('click', showLanding);
     btnRandomAddr.addEventListener('click', handleRandomAddr);

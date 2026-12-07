@@ -888,7 +888,7 @@
         heroSubtitle: "For sign-ups, test emails, and all the little detours of the internet. Grab a disposable inbox. Let one actual nap happen.",
         badgeFree: "Free to use", badgeNoReg: "No registration", badgeOS: "Open source",
         statVisitors: "Visitors", statUsers: "Users", statEmails: "Emails Created",
-        createTitle: "What shall we call you?", createSubtitle: "Pick a name, or let the dice decide.",
+        createTitle: "Create your temporary email", createSubtitle: "Pick a name, or tap random name",
         btnRandomName: "Random name", btnOpenInbox: "Open inbox", noPassword: "No password required. Emails are deleted automatically.",
         shortVersion: "short version", howItWorksTitle: "Pick. Receive. Poof.",
         step1Title: "Pick a name. You're in.", step1Desc: "Choose a name or generate one. Open your inbox and start receiving emails, no account needed.",
@@ -935,7 +935,12 @@
       });
       updateMainQuotaUI();
       updateBulkUIState();
-      if (state.address) showDashboard(); else showLanding();
+      // Hanya segarkan teks di tampilan yang sedang terbuka, JANGAN pindah halaman
+      try {
+        if (dashboard.classList.contains('active')) renderMessages();
+        if (viewHistory.classList.contains('active')) renderHistory();
+        if (viewBulk.classList.contains('active')) renderBulk();
+      } catch (e) { /* view belum siap saat inisialisasi */ }
     }
 
     // ============================================================

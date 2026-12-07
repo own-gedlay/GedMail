@@ -1049,105 +1049,104 @@
       async delete(token) { await fetch(`https://api.guerrillamail.com/ajax.php?f=forget_me&sid_token=${token}`); }
     };
 
-    // Mail.tm & Mail.gw hanya menerima domain yang terdaftar di endpoint /domains
+    // ---------- Helper jaringan: timeout + pesan error jelas ----------
+    const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+    async function mfetch(url, opts = {}, ms = 15000) {
+      const c = new AbortController(); const t = setTimeout(() => c.abort(), ms);
+      try { return await fetch(url, { ...opts, signal: c.signal }); }
+      catch (e) { throw new Error(e.name === 'AbortError' ? 'timeout' : 'jaringan/CORS diblokir'); }
+      finally { clearTimeout(t); }
+    }
+    async function apiErr(res, what) {
+      let d = ''; try { d = (await res.text()).replace(/\s+/g, ' ').slice(0, 100); } catch (e) {}
+      return new Error(`${what} (${res.status})${d ? ' ' + d : ''}`);
+    }
+
+    // Mail.tm & Mail.gw memakai API yang sama; domain wajib dari endpoint /domains
     async function getDomain(base) {
-      const r = await fetch(base + '/domains');
-      if (!r.ok) throw new Error('Gagal ambil domain');
+      const r = await mfetch(base + '/domains');
+      if (!r.ok) throw await apiErr(r, 'Ambil domain gagal');
       const d = await r.json();
-      const list = d['hydra:member'] || [];
-      const x = list.find(v => v.isActive) || list[0];
-      if (!x) throw new Error('Tidak ada domain');
+      const list = Array.isArray(d) ? d : (d['hydra:member'] || d.member || []);
+      const x = list.find(v => v.isActive !== false && !v.isPrivate) || list[0];
+      if (!x || !x.domain) throw new Error('Tidak ada domain tersedia');
       return x.domain;
     }
 
-    const mailTmProvider = {
-      name: 'Mail.tm', domain: 'mail.tm', ttl: 24 * 60 * 60 * 1000,
-      async create(username) {
-        const password = Math.random().toString(36).slice(-10) + 'A1!';
-        const address = `${username}@${await getDomain('https://api.mail.tm')}`;
-        const resCreate = await fetch('https://api.mail.tm/accounts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
-        if (!resCreate.ok) throw new Error('Email sudah dipakai/ditolak');
-        const account = await resCreate.json();
-        const resToken = await fetch('https://api.mail.tm/token', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
-        if (!resToken.ok) throw new Error('Gagal mendapat token');
-        const tokenData = await resToken.json();
-        return { token: tokenData.token, address, accountId: account.id };
-      },
-      async getMessages(token) {
-        const res = await fetch('https://api.mail.tm/messages', { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Gagal memuat pesan');
-        const data = await res.json();
-        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime(), hasAtt: !!item.hasAttachments }));
-      },
-      async getMessageDetail(token, id) {
-        const res = await fetch(`https://api.mail.tm/messages/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Gagal memuat isi');
-        const data = await res.json();
-        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: 'https://api.mail.tm' + a.downloadUrl, headers: { Authorization: `Bearer ${token}` } })) };
-      },
-      async delete(token, accountId) {
-        if(accountId) await fetch(`https://api.mail.tm/accounts/${accountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      }
-    };
+    function makeMailTmApi(name, base) {
+      const auth = (t) => ({ Authorization: `Bearer ${t}` });
+      const json = { 'Content-Type': 'application/json' };
+      return {
+        name, domain: base.replace('https://api.', ''), ttl: 24 * 60 * 60 * 1000,
+        async create(username) {
+          const domain = await getDomain(base);
+          const password = randomString(12) + 'Aa1!';
+          const address = `${username}@${domain}`;
+          const rc = await mfetch(base + '/accounts', { method: 'POST', headers: json, body: JSON.stringify({ address, password }) });
+          if (!rc.ok) throw await apiErr(rc, rc.status === 422 ? 'Nama dipakai/tidak valid' : (rc.status === 429 ? 'Terlalu banyak request' : 'Buat akun gagal'));
+          const account = await rc.json();
+          let rt = null;
+          for (let i = 0; i < 3; i++) {
+            rt = await mfetch(base + '/token', { method: 'POST', headers: json, body: JSON.stringify({ address, password }) });
+            if (rt.ok) break;
+            await sleep(700);
+          }
+          if (!rt || !rt.ok) throw await apiErr(rt, 'Token gagal');
+          const td = await rt.json();
+          return { token: td.token, address, accountId: account.id };
+        },
+        async getMessages(token) {
+          const res = await mfetch(base + '/messages', { headers: auth(token) });
+          if (!res.ok) throw await apiErr(res, 'Gagal memuat pesan');
+          const data = await res.json();
+          const list = Array.isArray(data) ? data : (data['hydra:member'] || []);
+          return list.map(item => ({ id: item.id, from: (item.from && item.from.address) || '?', subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime(), hasAtt: !!item.hasAttachments }));
+        },
+        async getMessageDetail(token, id) {
+          const res = await mfetch(`${base}/messages/${id}`, { headers: auth(token) });
+          if (!res.ok) throw await apiErr(res, 'Gagal memuat isi');
+          const data = await res.json();
+          return { subject: data.subject, from: data.from && data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: base + a.downloadUrl, headers: auth(token) })) };
+        },
+        async delete(token, accountId) {
+          if (accountId) { try { await mfetch(`${base}/accounts/${accountId}`, { method: 'DELETE', headers: auth(token) }); } catch (e) {} }
+        }
+      };
+    }
 
-    const mailGwProvider = {
-      name: 'Mail.gw', domain: 'mail.gw', ttl: 24 * 60 * 60 * 1000,
-      async create(username) {
-        const password = Math.random().toString(36).slice(-10) + 'A1!';
-        const address = `${username}@${await getDomain('https://api.mail.gw')}`;
-        const resCreate = await fetch('https://api.mail.gw/accounts', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
-        if (!resCreate.ok) throw new Error('Email sudah dipakai/ditolak');
-        const account = await resCreate.json();
-        const resToken = await fetch('https://api.mail.gw/token', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({address, password}) });
-        if (!resToken.ok) throw new Error('Gagal mendapat token');
-        const tokenData = await resToken.json();
-        return { token: tokenData.token, address, accountId: account.id };
-      },
-      async getMessages(token) {
-        const res = await fetch('https://api.mail.gw/messages', { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Gagal memuat pesan');
-        const data = await res.json();
-        return (data['hydra:member'] || []).map(item => ({ id: item.id, from: item.from.address, subject: item.subject, intro: item.intro, createdAt: new Date(item.createdAt).getTime(), hasAtt: !!item.hasAttachments }));
-      },
-      async getMessageDetail(token, id) {
-        const res = await fetch(`https://api.mail.gw/messages/${id}`, { headers: { Authorization: `Bearer ${token}` } });
-        if (!res.ok) throw new Error('Gagal memuat isi');
-        const data = await res.json();
-        return { subject: data.subject, from: data.from.address, createdAt: new Date(data.createdAt).getTime(), html: data.html && data.html.length ? data.html[0] : '', text: data.text || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: 'https://api.mail.gw' + a.downloadUrl, headers: { Authorization: `Bearer ${token}` } })) };
-      },
-      async delete(token, accountId) {
-        if(accountId) await fetch(`https://api.mail.gw/accounts/${accountId}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      }
-    };
+    // GrabMail: tanpa API key, tanpa akun. Nama bebas, kotak masuk "ada" begitu surat masuk.
+    function makeGrabMail(domain) {
+      const B = 'https://grabmail.io/api/v1';
+      const q = (o) => new URLSearchParams(o).toString();
+      return {
+        name: `GrabMail @${domain}`, domain, ttl: 5 * 24 * 60 * 60 * 1000, pollMs: 20000,
+        async create(username) {
+          if (!/^[a-z0-9]([a-z0-9._+-]{0,62}[a-z0-9])?$/.test(username)) throw new Error('Nama tidak valid (huruf/angka/. _ - +, awal & akhir harus huruf/angka)');
+          const address = `${username}@${domain}`;
+          const r = await mfetch(`${B}/mailbox?${q({ address })}`); // tes koneksi
+          if (!r.ok) throw await apiErr(r, 'GrabMail');
+          return { token: address, address };
+        },
+        async getMessages(token) {
+          const r = await mfetch(`${B}/mailbox?${q({ address: token })}`);
+          if (!r.ok) throw await apiErr(r, 'Gagal memuat pesan');
+          const d = await r.json();
+          return (d.messages || []).map(m => ({ id: m.id, from: m.from || '?', subject: m.subject, intro: m.subject, createdAt: Date.parse(m.date), hasAtt: (m.attachments || 0) > 0 }));
+        },
+        async getMessageDetail(token, id) {
+          const r = await mfetch(`${B}/message/${encodeURIComponent(id)}?${q({ mailbox: token })}`);
+          if (!r.ok) throw await apiErr(r, 'Gagal memuat isi');
+          const d = await r.json();
+          const atts = Array.isArray(d.attachments) ? d.attachments : [];
+          return { subject: d.subject, from: d.from, createdAt: Date.parse(d.date), html: d.html || '', text: d.text || '', attachments: atts.map(a => ({ name: a.filename || a.name || 'file', size: a.size || null, type: a.content_type || a.type || '', url: a.url ? new URL(a.url, 'https://grabmail.io').href : `${B}/attachment/${encodeURIComponent(a.id)}?${q({ mailbox: token })}` })) };
+        },
+        async delete() { return; }
+      };
+    }
 
-    const secMailProvider = {
-      name: '1secmail', domain: '1secmail.com', randomOnly: true, ttl: 24 * 60 * 60 * 1000,
-      async create(username) {
-        const res = await fetch('https://www.1secmail.com/api/v1/?action=genRandomMailbox&count=1');
-        if (!res.ok) throw new Error('Gagal terhubung');
-        const data = await res.json();
-        if (!data || data.length === 0) throw new Error('Alamat ditolak');
-        const address = data[0];
-        return { token: address, address };
-      },
-      async getMessages(token) {
-        const [login, domain] = token.split('@');
-        const res = await fetch(`https://www.1secmail.com/api/v1/?action=getMessages&login=${login}&domain=${domain}`);
-        if (!res.ok) throw new Error('Gagal memuat pesan');
-        const data = await res.json();
-        return (data || []).map(item => ({ id: item.id, from: item.from, subject: item.subject, intro: item.subject, createdAt: new Date(item.date).getTime() }));
-      },
-      async getMessageDetail(token, id) {
-        const [login, domain] = token.split('@');
-        const res = await fetch(`https://www.1secmail.com/api/v1/?action=readMessage&login=${login}&domain=${domain}&id=${id}`);
-        if (!res.ok) throw new Error('Gagal memuat isi');
-        const data = await res.json();
-        return { subject: data.subject, from: data.from, createdAt: new Date(data.date).getTime(), html: data.htmlBody || '', text: data.textBody || '', attachments: (data.attachments || []).map(a => ({ name: a.filename, size: a.size, type: a.contentType, url: `https://www.1secmail.com/api/v1/?action=download&login=${login}&domain=${domain}&id=${id}&file=${encodeURIComponent(a.filename)}` })) };
-      },
-      async delete(token) { return; }
-    };
-
-    const providers = [mailTmProvider, mailGwProvider, guerrillaProvider, secMailProvider];
+    const mailTmProvider = makeMailTmApi('Mail.tm', 'https://api.mail.tm');
+    const mailGwProvider = makeMailTmApi('Mail.gw', 'https://api.mail.gw');
+    const providers = [mailTmProvider, mailGwProvider, guerrillaProvider, makeGrabMail('grabmail.io'), makeGrabMail('mixozia.com'), makeGrabMail('linqmail.com')];
 
     // ============================================================
     // STATE & DOM
@@ -1810,8 +1809,9 @@
             saveToHistory(provider, account.address, account.token, account.accountId);
             state.bulkEmails.unshift({ address: account.address, token: account.token, accountId: account.accountId || null, providerName: provider.name });
             successCount++; break;
-          } catch (err) { console.warn(`Bulk create failed: ${provider.name}`); }
+          } catch (err) { console.warn(`Bulk create failed: ${provider.name}`, err.message); }
         }
+        await sleep(700);
       }
 
       state.bulkCount += successCount;
@@ -2020,7 +2020,7 @@
 
     window.copyOTP = function(code) { copyToClipboard(code, 'toastOtpCopied'); };
     function closeModalFunc() { closeModal('modalOverlay'); }
-    function startPolling() { stopPolling(); state.pollTimer = setInterval(fetchMessages, 8000); }
+    function startPolling() { stopPolling(); state.pollTimer = setInterval(fetchMessages, (state.activeProvider && state.activeProvider.pollMs) || 8000); }
     function stopPolling() { if (state.pollTimer) { clearInterval(state.pollTimer); state.pollTimer = null; } }
 
     // ============================================================
@@ -2039,7 +2039,7 @@
       }
 
       state.isCreating = true; btnCreate.disabled = true;
-      let success = false; let usedProviderName = null;
+      let success = false; let usedProviderName = null; let lastErr = '';
 
       const chosenDomain = localStorage.getItem('gedmail-domain') || 'auto';
       const tryList = chosenDomain === 'auto' ? providers : providers.filter(p => p.name === chosenDomain);
@@ -2051,7 +2051,7 @@
           state.activeProvider = provider; state.token = account.token; state.address = account.address; state.accountId = account.accountId || null;
           saveToHistory(provider, account.address, account.token, account.accountId);
           state.messageCache[account.address] = []; success = true; usedProviderName = provider.name; break;
-        } catch (err) { console.warn(`Gagal: ${provider.name}`); }
+        } catch (err) { lastErr = `${provider.name}: ${err.message}`; console.warn('Gagal', lastErr); }
       }
 
       state.isCreating = false;
@@ -2067,7 +2067,7 @@
         domainSuffix.textContent = `@${state.activeProvider.domain}`;
         showDashboard(); showToast(`${i18n[currentLang].toastSuccess} ${usedProviderName}!`);
       } else {
-        btnCreate.disabled = false; updateMainQuotaUI(); showToast(i18n[currentLang].toastErrorProvider);
+        btnCreate.disabled = false; updateMainQuotaUI(); showToast(lastErr || i18n[currentLang].toastErrorProvider);
       }
     }
 
@@ -2137,14 +2137,14 @@
           [["1. Data di Perangkat Anda", "Alamat email yang Anda buat, token akses, riwayat, kuota harian, serta pengaturan (bahasa, tema, suara) disimpan di localStorage browser Anda sendiri. Data ini tidak dikirim ke server kami dan hilang jika Anda menghapus data browser."],
            ["2. Statistik Anonim", "Kami memakai Firebase Realtime Database hanya untuk menghitung jumlah pengunjung, pengguna, dan email yang dibuat. Yang disimpan hanya angka total, tanpa isi pesan, alamat email, atau data pribadi Anda."],
            ["3. Keamanan Pesan", "Email yang masuk bersifat publik. Siapa pun yang mengetahui alamat sementara Anda dapat membuka kotak masuknya. Jangan gunakan GedMail untuk informasi sensitif atau akun penting seperti perbankan."],
-           ["4. Pihak Ketiga", "Alamat dan pesan dikelola oleh penyedia email sementara pihak ketiga (Guerrilla Mail, Mail.tm, Mail.gw, dan 1secmail). Tampilan website memuat font dari Google Fonts. Harap tinjau kebijakan privasi masing-masing pihak."],
+           ["4. Pihak Ketiga", "Alamat dan pesan dikelola oleh penyedia email sementara pihak ketiga (Guerrilla Mail, Mail.tm, Mail.gw, dan GrabMail). Tampilan website memuat font dari Google Fonts. Harap tinjau kebijakan privasi masing-masing pihak."],
            ["5. Penghapusan & Kontrol Anda", "Email sementara dihapus otomatis oleh penyedia setelah masa aktifnya habis. Anda juga dapat menghapus alamat, satu riwayat, atau semua riwayat kapan saja. Notifikasi browser bersifat opsional dan hanya aktif jika Anda mengizinkan."]]
         ],
         faq: [
           "Jawaban singkat untuk pertanyaan yang paling sering muncul.",
           [["Bagaimana cara memakai GedMail?", "Pilih nama dan domain (atau biarkan otomatis), lalu tekan Kotak masuk terbuka. Salin alamat yang muncul, pakai untuk mendaftar, dan pesan akan tampil di kotak masuk."],
            ["Kenapa email belum masuk?", "Kotak masuk dicek otomatis setiap beberapa detik. Tunggu sebentar atau tekan tombol segarkan. Beberapa situs memblokir domain email sementara, jadi coba ganti domain di kolom pilihan domain."],
-           ["Berapa lama email aktif?", "Sekitar 1 sampai 24 jam tergantung penyedia. Sisa waktunya terlihat di bawah alamat email lewat hitung mundur dan bar kemajuan."],
+           ["Berapa lama email aktif?", "Sekitar 1 jam sampai 5 hari tergantung penyedia. Sisa waktunya terlihat di bawah alamat email lewat hitung mundur dan bar kemajuan."],
            ["Berapa kuota harian saya?", "25 email per hari, yaitu 15 dari halaman utama dan 10 dari generator. Kuota direset otomatis pukul 00.00 sesuai waktu perangkat Anda."],
            ["Bisakah memakai email lama lagi?", "Bisa. Tombol Kotak masuk terbuka akan membuka email terakhir Anda selama masih aktif. Email lain bisa dibuka lewat menu Riwayat."],
            ["Bagaimana dengan kode OTP?", "Kode verifikasi di email terdeteksi otomatis. Tekan Salin kode, baik di daftar pesan maupun di dalam pesan."],
@@ -2155,7 +2155,7 @@
           "Dengan menggunakan GedMail, Anda menyetujui syarat dan ketentuan berikut:",
           [["1. Penggunaan yang Wajar", "Layanan ini gratis untuk pendaftaran singkat, verifikasi OTP, pengujian email, atau menghindari spam. Gunakan seperlunya dan jangan untuk akun yang tidak boleh hilang."],
            ["2. Kuota Harian", "Setiap pengguna mendapat kuota 25 email per hari (15 dari halaman utama dan 10 dari generator). Kuota direset otomatis pukul 00.00 sesuai waktu perangkat Anda. Dilarang mencoba melewati batas kuota."],
-           ["3. Masa Aktif & Ketersediaan", "Masa aktif email berbeda tiap penyedia (sekitar 1 sampai 24 jam) dan bisa berubah tanpa pemberitahuan. Kami bergantung pada API pihak ketiga, jadi layanan tidak dijamin selalu tersedia. Jika penyedia down atau memblokir IP Anda, kami tidak bertanggung jawab."],
+           ["3. Masa Aktif & Ketersediaan", "Masa aktif email berbeda tiap penyedia (sekitar 1 jam sampai 5 hari) dan bisa berubah tanpa pemberitahuan. Kami bergantung pada API pihak ketiga, jadi layanan tidak dijamin selalu tersedia. Jika penyedia down atau memblokir IP Anda, kami tidak bertanggung jawab."],
            ["4. Larangan", "Anda dilarang menggunakan layanan ini untuk aktivitas ilegal, penipuan, phishing, pengiriman spam, pembuatan email massal otomatis (bot), atau penyalahgunaan sistem penyedia API."],
            ["5. Batasan Tanggung Jawab", "Pengembang (BlugeddMC) tidak bertanggung jawab atas kerugian atau kehilangan data, termasuk email yang kedaluwarsa, akibat penggunaan aplikasi ini. Syarat ini dapat diperbarui sewaktu-waktu; dengan tetap menggunakan layanan, Anda menyetujui perubahannya."]]
         ]
@@ -2166,14 +2166,14 @@
           [["1. Data on Your Device", "The email addresses you create, access tokens, history, daily quota, and settings (language, theme, sound) are stored in your own browser's localStorage. This data is not sent to our server and disappears if you clear your browser data."],
            ["2. Anonymous Statistics", "We use Firebase Realtime Database only to count visitors, users, and emails created. Only total numbers are stored, never message contents, email addresses, or your personal data."],
            ["3. Message Security", "Incoming emails are public. Anyone who knows your temporary address can open its inbox. Do not use GedMail for sensitive information or important accounts such as banking."],
-           ["4. Third Parties", "Addresses and messages are handled by third-party temporary email providers (Guerrilla Mail, Mail.tm, Mail.gw, and 1secmail). The site loads fonts from Google Fonts. Please review each party's privacy policy."],
+           ["4. Third Parties", "Addresses and messages are handled by third-party temporary email providers (Guerrilla Mail, Mail.tm, Mail.gw, and GrabMail). The site loads fonts from Google Fonts. Please review each party's privacy policy."],
            ["5. Deletion & Your Control", "Temporary emails are deleted automatically by the provider once they expire. You can also delete an address, a single history entry, or all history at any time. Browser notifications are optional and only active if you allow them."]]
         ],
         faq: [
           "Quick answers to the most common questions.",
           [["How do I use GedMail?", "Pick a name and domain (or leave it on auto), then tap Open inbox. Copy the address that appears, use it to sign up, and messages will show in the inbox."],
            ["Why hasn't my email arrived?", "The inbox is checked automatically every few seconds. Wait a moment or tap the refresh button. Some sites block temporary email domains, so try another domain in the domain picker."],
-           ["How long does an email last?", "Roughly 1 to 24 hours depending on the provider. The remaining time is shown under the address with a countdown and progress bar."],
+           ["How long does an email last?", "Roughly 1 hour to 5 days depending on the provider. The remaining time is shown under the address with a countdown and progress bar."],
            ["What is my daily quota?", "25 emails per day: 15 from the main page and 10 from the generator. The quota resets automatically at 00:00 according to your device's time."],
            ["Can I reuse an old email?", "Yes. The Open inbox button reopens your last email while it is still active. Other emails can be opened from the History menu."],
            ["What about OTP codes?", "Verification codes in emails are detected automatically. Tap Copy code, either in the message list or inside the message."],
@@ -2184,7 +2184,7 @@
           "By using GedMail, you agree to the following terms and conditions:",
           [["1. Fair Use", "This service is free for quick sign-ups, OTP verification, email testing, or avoiding spam. Use it as needed and not for accounts you cannot afford to lose."],
            ["2. Daily Quota", "Each user gets a quota of 25 emails per day (15 from the main page and 10 from the generator). The quota resets automatically at 00:00 according to your device's time. Trying to bypass the quota is prohibited."],
-           ["3. Lifetime & Availability", "Email lifetime differs per provider (roughly 1 to 24 hours) and may change without notice. We depend on third-party APIs, so the service is not guaranteed to be always available. If a provider is down or blocks your IP, we are not responsible."],
+           ["3. Lifetime & Availability", "Email lifetime differs per provider (roughly 1 hour to 5 days) and may change without notice. We depend on third-party APIs, so the service is not guaranteed to be always available. If a provider is down or blocks your IP, we are not responsible."],
            ["4. Prohibited Use", "You may not use this service for illegal activity, fraud, phishing, sending spam, automated bulk email creation (bots), or abusing the API providers' systems."],
            ["5. Limitation of Liability", "The developer (BlugeddMC) is not liable for any loss or data loss, including expired emails, resulting from the use of this app. These terms may be updated at any time; by continuing to use the service you accept the changes."]]
         ]
